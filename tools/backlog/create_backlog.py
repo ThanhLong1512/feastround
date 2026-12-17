@@ -55,6 +55,11 @@ class Gh:
             sys.exit(f"gh {' '.join(args)}\n failed: {result.stderr.strip()}")
         return result.stdout.strip()
 
+    def try_run(self, *args: str) -> str:
+        """Like run, but returns an empty string instead of exiting on failure."""
+        result = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
+        return result.stdout.strip() if result.returncode == 0 else ""
+
     def json(self, *args: str) -> Any:
         out = self.run(*args, read_only=True)
         return json.loads(out) if out else None
@@ -199,6 +204,21 @@ query($id: ID!) {
 """
 
 
+ITEM_QUERY = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      projectItems(first: 20) { nodes {
+        id
+        project { id }
+        priority: fieldValueByName(name: "Priority") { __typename }
+      } }
+    }
+  }
+}
+"""
+
+
 class Project:
     def __init__(self, gh: Gh, number: int) -> None:
         self.gh = gh
@@ -232,11 +252,34 @@ class Project:
         if not self.gh.apply:
             print(f"  [dry-run] add #{issue_number or '?'} to project {self.number}: {values}")
             return
-        item = self.gh.json("project", "item-add", self.number, "--owner", self.gh.owner,
-                            "--url", url, "--format", "json")
-        item_id = item["id"]
-        for name, value in values.items():
-            self._set(item_id, name, value)
+        item_id = self._item_id(issue_number)
+        if not item_id:
+            # The project may add new issues by itself at the same moment, so a failed
+            # add is fine as long as the item is there afterwards.
+            added = self.gh.try_run("project", "item-add", self.number, "--owner", self.gh.owner,
+                                    "--url", url, "--format", "json")
+            item_id = json.loads(added)["id"] if added else self._item_id(issue_number)
+        if not item_id:
+            sys.exit(f"could not add issue #{issue_number} to project {self.number}")
+        # Priority goes last: needs_fields() treats it as "every field was written".
+        for name in sorted(values, key=lambda n: n == "Priority"):
+            self._set(item_id, name, values[name])
+
+    def needs_fields(self, issue_number: int) -> bool:
+        """True when an earlier run stopped before filling this issue's fields."""
+        item = self._item(issue_number)
+        return item is None or item["priority"] is None
+
+    def _item(self, issue_number: int) -> Optional[Dict[str, Any]]:
+        owner, name = self.gh.repo.split("/")
+        data = self.gh.json("api", "graphql", "-f", f"query={ITEM_QUERY}", "-f", f"owner={owner}",
+                            "-f", f"name={name}", "-F", f"number={issue_number}")
+        nodes = data["data"]["repository"]["issue"]["projectItems"]["nodes"]
+        return next((n for n in nodes if n["project"]["id"] == self.project_id), None)
+
+    def _item_id(self, issue_number: int) -> Optional[str]:
+        item = self._item(issue_number)
+        return item["id"] if item else None
 
     def _set(self, item_id: str, name: str, value: Any) -> None:
         base = ["project", "item-edit", "--id", item_id, "--project-id", self.project_id]
@@ -288,6 +331,29 @@ def validate(backlog: Dict[str, Any]) -> None:
         sys.exit("Backlog file is invalid:\n  " + "\n  ".join(errors))
 
 
+def epic_fields(epic: Dict[str, Any], defaults: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "Status": defaults.get("status", "Backlog"),
+        "Phase": defaults.get("phase", "P1-MVP"),
+        "Priority": "P1",
+        "Target date": epic.get("target", ""),
+    }
+
+
+def issue_fields(item: Dict[str, Any], defaults: Dict[str, Any]) -> Dict[str, Any]:
+    fields = {
+        "Status": defaults.get("status", "Backlog"),
+        "Priority": item["priority"].upper(),
+        "Size": SIZE_TO_FIELD[item["size"]],
+        "Estimate (h)": item["estimate"],
+        "Iteration": f"Sprint {item['sprint']}",
+        "Phase": defaults.get("phase", "P1-MVP"),
+    }
+    if item.get("areas"):
+        fields["Area"] = item["areas"][0]
+    return fields
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -324,18 +390,15 @@ def main() -> None:
         if title in have:
             numbers[epic["id"]] = have[title]
             print(f"  exists #{have[title]}: {title}")
+            if project and project.needs_fields(have[title]):
+                project.add(have[title], epic_fields(epic, defaults))
             continue
         print(f"  create: {title}")
         numbers[epic["id"]] = create_issue(gh, title, render_epic_body(epic),
                                            ["type/epic", "prio/p1"], milestone)
         created += 1
         if project:
-            project.add(numbers[epic["id"]], {
-                "Status": defaults.get("status", "Backlog"),
-                "Phase": defaults.get("phase", "P1-MVP"),
-                "Priority": "P1",
-                "Target date": epic.get("target", ""),
-            })
+            project.add(numbers[epic["id"]], epic_fields(epic, defaults))
 
     print("\nIssues:")
     for item in backlog["issues"]:
@@ -343,6 +406,8 @@ def main() -> None:
         if title in have:
             numbers[item["id"]] = have[title]
             print(f"  exists #{have[title]}: {title}")
+            if project and project.needs_fields(have[title]):
+                project.add(have[title], issue_fields(item, defaults))
             continue
         print(f"  create [{item['id']}] {title}  ({item['estimate']} h, sprint {item['sprint']})")
         number = create_issue(gh, title, render_issue_body(item, numbers),
@@ -351,17 +416,7 @@ def main() -> None:
         created += 1
         link_sub_issue(gh, numbers[item["epic"]], number)
         if project:
-            values = {
-                "Status": defaults.get("status", "Backlog"),
-                "Priority": item["priority"].upper(),
-                "Size": SIZE_TO_FIELD[item["size"]],
-                "Estimate (h)": item["estimate"],
-                "Iteration": f"Sprint {item['sprint']}",
-                "Phase": defaults.get("phase", "P1-MVP"),
-            }
-            if item.get("areas"):
-                values["Area"] = item["areas"][0]
-            project.add(number, values)
+            project.add(number, issue_fields(item, defaults))
 
     total = sum(i["estimate"] for i in backlog["issues"])
     by_sprint: Dict[int, int] = {}

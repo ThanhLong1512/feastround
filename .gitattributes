@@ -8,3 +8,10 @@
 *.gif binary
 *.ico binary
 *.jar binary
+
+# Generated files: collapsed in pull requests and left out of language statistics
+mise.lock linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+packages/api-client/src/generated/** linguist-generated=true
+mvnw text eol=lf linguist-vendored
+mvnw.cmd text eol=crlf linguist-vendored

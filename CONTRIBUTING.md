@@ -2,6 +2,14 @@
 
 This is a solo project with [all rights reserved](LICENSE). Bug reports and ideas are welcome as issues. Please open an issue before sending code: outside pull requests are not accepted at the moment.
 
+## Local setup
+
+1. Install [mise](https://mise.jdx.dev/getting-started.html) and [activate it](https://mise.jdx.dev/getting-started.html#activate-mise) in your shell.
+2. In the repository root run `mise trust` and `mise install`. This installs the exact versions in `mise.toml`.
+3. Run `make verify` to build everything. `make help` lists the other commands.
+
+On Windows, work inside WSL2 and keep the clone in the Linux file system.
+
 ## Workflow
 
 1. Start from an issue that is ready: clear reason, acceptance criteria, at most 8 hours of work.

@@ -1,0 +1,8 @@
+# Tool versions for this repository. Install them with: mise install
+# Add a tool here only in the sprint that first needs it.
+min_version = "2026.12.0"
+
+[tools]
+java = "temurin-25.0.5.1+2.0.LTS"
+maven = "3.10.3"
+gitleaks = "8.30.1"

@@ -1,0 +1,153 @@
+# FeastRound .gitignore
+# Rule of thumb: secrets never enter git. Templates end in .example and contain no real values.
+# Before adding an exception (!pattern), read docs/security/secrets.md.
+
+# ─── Secrets and credentials ─────────────────────────────────────────────
+# Environment files (only *.example templates are committed)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.env
+!*.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+*.crt
+*.csr
+*.der
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.ppk
+*.gpg
+*.asc
+
+# Cloud and cluster credentials
+.oci/
+oci_api_key*
+kubeconfig*
+*.kubeconfig
+.kube/
+credentials.json
+service-account*.json
+*-credentials.json
+.aws/
+.cloudflared/
+cert.pem
+
+# Sealed Secrets: the controller's private key backup must never be committed.
+# SealedSecret manifests (encrypted, *.sealed.yaml) ARE safe to commit.
+sealed-secrets-key*
+*-master-key*.yaml
+*.secret.yaml
+!**/*.sealed.yaml
+
+# Terraform (state contains secrets; it lives in OCI Object Storage, never in git)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# .terraform.lock.hcl IS committed (pins provider versions)
+
+# Local Spring config overrides that may hold real values
+application-local.yml
+application-local.yaml
+application-local.properties
+**/config/local/
+
+# Keycloak exports can contain client secrets and user hashes
+**/keycloak/export/
+realm-export*.json
+
+# Database dumps and backups
+*.sql.gz
+*.dump
+*.backup
+*.bak
+backups/
+
+# ─── Java / Maven ────────────────────────────────────────────────────────
+target/
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+.flattened-pom.xml
+dependency-reduced-pom.xml
+
+# ─── Node / Next.js / pnpm ───────────────────────────────────────────────
+node_modules/
+.pnpm-store/
+.next/
+out/
+.turbo/
+.vercel/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── Python (phase 3, managed by uv) ─────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ─── Test and tool output ────────────────────────────────────────────────
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+tests/e2e/.auth/
+tests/load/results/
+*.hprof
+*.jfr
+
+# ─── IDEs ────────────────────────────────────────────────────────────────
+# IntelliJ: ignore everything (dataSources.local.xml and workspace.xml can hold passwords)
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.fleet/
+
+# ─── Operating systems ───────────────────────────────────────────────────
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*:Zone.Identifier
+
+# ─── Local scratch ───────────────────────────────────────────────────────
+tmp/
+*.tmp
+*.swp
+*~
+.scratch/

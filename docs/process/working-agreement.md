@@ -31,6 +31,16 @@ At most 2 issues in progress and 3 in review.
 - Review twice: once when opening, and again at least 12 hours later for size M and L.
 - If a merged change breaks staging, revert it first and fix it afterwards.
 
+## Checks
+
+| Check | Passes when | Blocks merging |
+|---|---|---|
+| `ci-gate` | the affected Java modules build and pass their tests, or no Java build is needed | yes |
+| `pr-title` | the title follows Conventional Commits with a known type and scope | yes |
+| `linked-issue` | a `feat`, `fix`, `perf` or `refactor` closes an issue | no |
+
+After a merge, `main` is always built in full. `make verify` runs the same build locally.
+
 ## Definition of Done
 
 - Every acceptance criterion is met, with evidence in the pull request.

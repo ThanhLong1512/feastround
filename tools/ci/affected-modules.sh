@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Reads changed file paths on stdin and prints what CI has to build:
+#   java=true|false   whether the Java job runs
+#   modules=a,b       affected Maven modules; empty means all of them
+# A path that no rule knows leads to a full build, so nothing is skipped by accident.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+full=false
+modules=""
+
+# Prints the closest parent directory with a pom.xml, not counting the root.
+module_of() {
+  local dir
+  dir=$(dirname "$1")
+  while [ "$dir" != "." ]; do
+    if [ -f "$dir/pom.xml" ]; then
+      echo "$dir"
+      return
+    fi
+    dir=$(dirname "$dir")
+  done
+}
+
+while IFS= read -r file; do
+  case "$file" in
+    "") continue ;;
+    # Every module depends on these, and Maven does not track BOM imports.
+    platform/platform-bom/* | platform/platform-parent/*) full=true; continue ;;
+    # CI itself: prove that the build still works.
+    .github/workflows/ci.yml | tools/ci/*) full=true; continue ;;
+    # No effect on the Java build.
+    *.md | docs/* | .github/* | .vscode/* | tools/backlog/* | tools/dev/*) continue ;;
+    LICENSE | .gitignore | .dockerignore | .env.example) continue ;;
+  esac
+  module=$(module_of "$file")
+  if [ -z "$module" ]; then
+    full=true
+  else
+    modules="$modules$module"$'\n'
+  fi
+done
+
+if [ "$full" = true ]; then
+  echo "java=true"
+  echo "modules="
+elif [ -n "$modules" ]; then
+  echo "java=true"
+  echo "modules=$(printf '%s' "$modules" | sort -u | paste -sd, -)"
+else
+  echo "java=false"
+  echo "modules="
+fi

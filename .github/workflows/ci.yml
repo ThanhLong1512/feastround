@@ -1,0 +1,84 @@
+name: ci
+
+# Pull requests build only the affected modules; main always builds everything.
+# Only ci-gate is a required check: it also passes when the Java job is not needed.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      java: ${{ steps.detect.outputs.java }}
+      modules: ${{ steps.detect.outputs.modules }}
+    steps:
+      # A pull request is checked out as a merge commit: its first parent is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Test the CI scripts
+        run: make test-ci
+      - name: Detect affected modules
+        id: detect
+        run: |
+          set -o pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD \
+              | tools/ci/affected-modules.sh | tee -a "$GITHUB_OUTPUT"
+          else
+            printf 'java=true\nmodules=\n' | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  java:
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Same Java as on a developer machine: mise.toml decides.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.10
+          install_args: java
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: Build and test
+        env:
+          MODULES: ${{ needs.changes.outputs.modules }}
+        run: make verify
+
+  ci-gate:
+    needs: [changes, java]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          JAVA_NEEDED: ${{ needs.changes.outputs.java }}
+          JAVA_RESULT: ${{ needs.java.result }}
+        run: tools/ci/ci-gate.sh

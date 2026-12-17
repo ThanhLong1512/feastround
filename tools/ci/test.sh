@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Tests for the scripts in this directory. Run with: make test-ci
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+failed=0
+
+check() { # name, expected, actual
+  if [ "$2" = "$3" ]; then
+    echo "ok    $1"
+  else
+    echo "FAIL  $1: expected [$2], got [$3]"
+    failed=1
+  fi
+}
+status() { if "$@" >/dev/null 2>&1; then echo pass; else echo fail; fi; }
+
+# A small repository with two services.
+repo=$(mktemp -d)
+trap 'rm -rf "$repo"' EXIT
+cd "$repo"
+git init -q
+mkdir -p platform/platform-bom services/a/src services/b
+touch pom.xml platform/platform-bom/pom.xml services/a/pom.xml services/b/pom.xml
+affected() { printf '%s\n' "$@" | "$here/affected-modules.sh" | paste -sd' ' -; }
+
+check "docs only"            "java=false modules="                     "$(affected README.md docs/a/b.md docs/pic.png)"
+check "no files"             "java=false modules="                     "$(affected "")"
+check "one module"           "java=true modules=services/a"            "$(affected services/a/src/X.java README.md)"
+check "two modules"          "java=true modules=services/a,services/b" "$(affected services/b/x services/a/src/X.java services/a/pom.xml)"
+check "docs inside a module" "java=false modules="                     "$(affected services/a/README.md)"
+check "root pom"             "java=true modules="                      "$(affected pom.xml services/a/pom.xml)"
+check "platform BOM"         "java=true modules="                      "$(affected platform/platform-bom/pom.xml)"
+check "CI workflow"          "java=true modules="                      "$(affected .github/workflows/ci.yml)"
+check "unknown path"         "java=true modules="                      "$(affected something/new.txt)"
+check "removed module"       "java=true modules="                      "$(affected services/gone/src/X.java)"
+
+title() { PR_TITLE="$1" status "$here/check-pr-title.sh"; }
+check "title with scope"     pass "$(title 'feat(booking): hold a table for ten minutes')"
+check "title without scope"  pass "$(title 'build: scaffold maven monorepo')"
+check "breaking title"       pass "$(title 'feat(api)!: drop v1')"
+check "Dependabot title"     pass "$(title 'ci(deps): bump actions/checkout from 4 to 7 in the actions group')"
+check "unknown type"         fail "$(title 'feature: add x')"
+check "unknown scope"        fail "$(title 'feat(kitchen): add x')"
+check "no summary"           fail "$(title 'feat: ')"
+check "full stop"            fail "$(title 'feat: add x.')"
+# shellcheck disable=SC2016 # the text must stay unexpanded
+check "shell code in title"  fail "$(title '$(touch pwned)')"
+check "nothing was executed" fail "$(status test -e pwned)"
+
+issue() { PR_TITLE="$1" PR_BODY="$2" status "$here/check-linked-issue.sh"; }
+check "feat with issue"      pass "$(issue 'feat(web): x' 'Closes #12')"
+check "feat without issue"   fail "$(issue 'feat(web): x' 'Refs #12')"
+check "template placeholder" fail "$(issue 'fix: x' 'Closes #<issue>')"
+check "docs without issue"   pass "$(issue 'docs: x' '')"
+
+gate() { CHANGES_RESULT="$1" JAVA_NEEDED="$2" JAVA_RESULT="$3" status "$here/ci-gate.sh"; }
+check "gate: build passed"      pass "$(gate success true success)"
+check "gate: docs only"         pass "$(gate success false skipped)"
+check "gate: build failed"      fail "$(gate success true failure)"
+check "gate: build cancelled"   fail "$(gate success true cancelled)"
+check "gate: wrongly skipped"   fail "$(gate success true skipped)"
+check "gate: detection failed"  fail "$(gate failure '' skipped)"
+
+commit() { git add -A && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm x; }
+echo "*.lock linguist-generated=true" > .gitattributes
+commit
+seq 49 > code.txt; seq 5000 > big.lock
+commit
+check "size ignores generated" pr-size/xs "$("$here/pr-size.sh" HEAD^ HEAD 2>/dev/null)"
+seq 100 900 > code.txt
+commit
+check "size of a large change" pr-size/xl "$("$here/pr-size.sh" HEAD^ HEAD 2>/dev/null)"
+
+exit "$failed"

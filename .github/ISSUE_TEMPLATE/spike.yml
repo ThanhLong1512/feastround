@@ -1,0 +1,27 @@
+name: Spike
+description: A time-boxed investigation that ends in a decision
+title: "spike(<area>): <question to answer>"
+labels: ["type/spike"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question to answer
+      description: One question. A spike that answers three questions is three spikes.
+    validations: { required: true }
+  - type: textarea
+    id: options
+    attributes:
+      label: Options to evaluate
+  - type: dropdown
+    id: timebox
+    attributes:
+      label: Timebox
+      options: ["1 hour", "2 hours", "4 hours"]
+    validations: { required: true }
+  - type: dropdown
+    id: output
+    attributes:
+      label: Output
+      options: ["ADR", "Design note in docs/design", "Comment on this issue"]
+    validations: { required: true }

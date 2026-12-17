@@ -1,0 +1,29 @@
+name: Architecture decision
+description: Propose an architecture decision record (ADR)
+title: "adr: <decision in a short noun phrase>"
+labels: ["type/adr", "status/needs-design"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What forces are at play? Constraints (one person, 24 GB ARM node, zero budget, …).
+    validations: { required: true }
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      value: |
+        1. 
+        2. 
+    validations: { required: true }
+  - type: textarea
+    id: drivers
+    attributes:
+      label: Decision drivers
+    validations: { required: true }
+  - type: textarea
+    id: validation
+    attributes:
+      label: How will we know it was right?
+      description: Metric, test or experiment.

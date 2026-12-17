@@ -1,0 +1,24 @@
+name: Tech debt
+description: A known shortcut that should be repaid
+title: "<area>: <what to clean up>"
+labels: ["type/tech-debt"]
+body:
+  - type: textarea
+    id: pain
+    attributes:
+      label: What hurts
+      description: Where is the shortcut and how does it slow us down or add risk?
+    validations: { required: true }
+  - type: textarea
+    id: cost
+    attributes:
+      label: Cost of not fixing
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+  - type: input
+    id: origin
+    attributes:
+      label: Introduced by (PR / issue)

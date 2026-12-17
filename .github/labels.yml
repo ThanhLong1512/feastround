@@ -1,0 +1,66 @@
+# Source of truth for repository labels.
+# Synced by .github/workflows/labels.yml and by tools/backlog/create_backlog.py.
+# Colors are hex without '#'.
+
+# --- type (exactly one per issue; set by issue forms) ---
+- { name: "type/epic",      color: "3E4B9E", description: "Large body of work with sub-issues" }
+- { name: "type/feature",   color: "1D76DB", description: "User-visible capability or technical story" }
+- { name: "type/bug",       color: "D73A4A", description: "Something does not work as specified" }
+- { name: "type/spike",     color: "5319E7", description: "Time-boxed investigation that ends in a decision" }
+- { name: "type/chore",     color: "C5DEF5", description: "Tooling, setup, maintenance" }
+- { name: "type/docs",      color: "0075CA", description: "Documentation only" }
+- { name: "type/tech-debt", color: "FBCA04", description: "Known shortcut that should be repaid" }
+- { name: "type/incident",  color: "B60205", description: "Production / demo incident" }
+- { name: "type/adr",       color: "006B75", description: "Architecture decision record" }
+
+# --- area (one or more; PRs labelled automatically by path) ---
+- { name: "area/booking",      color: "0E8A16", description: "booking-service" }
+- { name: "area/payment",      color: "0E8A16", description: "payment-service" }
+- { name: "area/floor",        color: "0E8A16", description: "floor-service" }
+- { name: "area/restaurant",   color: "0E8A16", description: "restaurant-service" }
+- { name: "area/notification", color: "0E8A16", description: "notification-service" }
+- { name: "area/gateway",      color: "0E8A16", description: "API gateway" }
+- { name: "area/search",       color: "0E8A16", description: "search-service" }
+- { name: "area/analytics",    color: "0E8A16", description: "analytics-service" }
+- { name: "area/platform",     color: "2EA44F", description: "platform-starter, BOM, shared test kit" }
+- { name: "area/api",          color: "2EA44F", description: "OpenAPI / AsyncAPI / event schemas" }
+- { name: "area/web",          color: "2EA44F", description: "Next.js web app" }
+- { name: "area/infra",        color: "2EA44F", description: "Terraform, cluster, data platform" }
+- { name: "area/ci",           color: "2EA44F", description: "GitHub Actions, build, release" }
+- { name: "area/docs",         color: "2EA44F", description: "docs/ and repository documents" }
+- { name: "area/security",     color: "2EA44F", description: "Security controls and reviews" }
+- { name: "area/project",      color: "2EA44F", description: "Project management, accounts, process" }
+
+# --- priority ---
+- { name: "prio/p0", color: "B60205", description: "On fire: drop everything" }
+- { name: "prio/p1", color: "D93F0B", description: "This sprint" }
+- { name: "prio/p2", color: "FBCA04", description: "Next up" }
+- { name: "prio/p3", color: "FEF2C0", description: "Nice to have" }
+
+# --- size (no XL: split instead) ---
+- { name: "size/xs", color: "EDEDED", description: "≤ 1 hour" }
+- { name: "size/s",  color: "D4D4D4", description: "≤ 2 hours" }
+- { name: "size/m",  color: "BDBDBD", description: "≤ 4 hours" }
+- { name: "size/l",  color: "9E9E9E", description: "≤ 8 hours — consider splitting" }
+
+# --- secondary status (main status lives in the Project) ---
+- { name: "status/blocked",      color: "000000", description: "Waiting on something outside this issue" }
+- { name: "status/needs-design", color: "F9D0C4", description: "Needs a design doc or ADR before work starts" }
+
+# --- risk (adds extra checks to the PR template) ---
+- { name: "risk/security",       color: "8B008B", description: "Touches authn/authz, secrets or input handling" }
+- { name: "risk/data-migration", color: "8B008B", description: "Schema or data migration" }
+- { name: "risk/breaking-api",   color: "8B008B", description: "Breaking change to a public contract" }
+- { name: "risk/money",          color: "8B008B", description: "Touches amounts, ledger, payments or refunds" }
+
+# --- automatic PR size (computed by workflow, generated code excluded) ---
+- { name: "pr-size/xs", color: "F0F0F0", description: "< 50 changed lines" }
+- { name: "pr-size/s",  color: "E0E0E0", description: "< 150 changed lines" }
+- { name: "pr-size/m",  color: "C8C8C8", description: "< 400 changed lines" }
+- { name: "pr-size/l",  color: "A0A0A0", description: "< 800 changed lines — should have been split" }
+- { name: "pr-size/xl", color: "707070", description: "≥ 800 changed lines — split it" }
+
+# --- misc ---
+- { name: "good-first-issue",     color: "7057FF", description: "Small, well-scoped, good entry point" }
+- { name: "dependencies",         color: "0366D6", description: "Dependency updates (Dependabot)" }
+- { name: "autorelease: pending", color: "EDEDED", description: "Used by release-please" }

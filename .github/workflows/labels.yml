@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # TODO(S1-03): pin to a full commit SHA (P-73); Dependabot keeps it updated.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Sync labels

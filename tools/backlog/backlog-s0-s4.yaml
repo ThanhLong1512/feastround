@@ -1,0 +1,701 @@
+# FeastRound backlog — sprints S0–S4 (2026-12-14 → 2027-02-28).
+# Consumed by tools/backlog/create_backlog.py. Edit here, then re-run; existing
+# issues (same title) are skipped, so the script is safe to run more than once.
+#
+# Field reference
+#   id         plan id (S<sprint>-<nn> or E<nn>); never shown as the title
+#   sprint     Project "Iteration" title is "Sprint <n>"
+#   size       xs ≤1h · s ≤2h · m ≤4h · l ≤8h
+#   estimate   hours (Project number field "Estimate (h)")
+#   depends_on plan ids; rendered as issue links in the body
+
+project_defaults:
+  status: Backlog          # Ready is set during sprint planning, not here
+  phase: P1-MVP
+  milestone: "v0.12.0 – MVP"
+
+milestones:
+  - title: "v0.12.0 – MVP"
+    due_on: "2027-06-20"
+    description: >-
+      Forecast, not a deadline. A stranger can book a table and pay a sandbox deposit
+      on the public demo; double booking is impossible (200-thread test); refunds work;
+      E2E in CI; restore drill done; README ready.
+  - title: "v1.0.0 – Java senior showcase"
+    description: >-
+      Forecast 01–02/2028. Event sourcing, JVM tuning, real-time floor, flash-booking
+      queue, Kafka Streams analytics, AWS reference deployment, chaos experiments.
+
+epics:
+  - id: E00
+    title: "epic: project bootstrap"
+    target: "2026-12-27"
+    problem: Nothing exists yet. Every later sprint depends on a working machine, accounts and a governed repository.
+    goals:
+      - Dev machine with pinned toolchain and signed commits
+      - Repositories with rulesets, security features, templates and labels
+      - GitHub Project with fields, views and the first sprints planned
+      - External accounts registered; OCI A1 capacity reserved in ap-singapore-1
+    non_goals:
+      - Any production code
+    exit:
+      - A direct push to main is rejected
+      - An issue created from each form gets the right labels
+      - Sprints 1–4 are planned in the Project
+
+  - id: E01
+    title: "epic: repository, CI and quality gates"
+    target: "2027-02-07"
+    problem: Without automated gates, quality depends on discipline alone and regressions reach main.
+    goals:
+      - Maven monorepo with shared BOM and formatting enforced
+      - One required check (ci-gate) that stays correct with path filtering
+      - Secret scanning, dependency review, CodeQL, SonarQube Cloud
+      - Contract checks for OpenAPI (Spectral, oasdiff)
+      - Automated releases and changelog (release-please)
+    non_goals:
+      - Image builds and deployment (E05)
+    exit:
+      - A docs-only PR passes ci-gate without running Java jobs
+      - A PR that introduces a secret or a breaking API change is blocked
+      - v0.2.0 released by release-please
+
+  - id: E02
+    title: "epic: local platform and service template"
+    target: "2027-01-24"
+    problem: Five services built independently would drift apart; a shared starter and template keep them consistent.
+    goals:
+      - '`make up` (core profile) is healthy in under two minutes and uses at most 3 GB RAM (docker stats)'
+      - "Kafka heap 512 MB, Keycloak heap about 768 MB; observability stack only in the obs profile"
+      - platform-starter with RFC 9457 errors and JSON logging
+      - Hexagonal service template enforced by ArchUnit, tested with Testcontainers
+    non_goals:
+      - Business features
+    exit:
+      - All six applications start locally and report health
+      - Architecture tests fail when domain code imports Spring
+
+  - id: E03
+    title: "epic: identity, gateway and web BFF"
+    target: "2027-02-07"
+    problem: Every later feature needs authenticated, tenant-aware calls from the browser to services.
+    goals:
+      - Keycloak realm managed as code
+      - Gateway validates JWT and routes; services extract tenant from the token
+      - Next.js BFF keeps tokens in httpOnly cookies
+      - First contract-first endpoint with generated server interface and TS client
+    non_goals:
+      - MFA and admin roles (later sprints)
+    exit:
+      - Log in from the web app and call a protected API through the gateway
+      - No token is readable from browser JavaScript
+
+  - id: E04
+    title: "epic: end-to-end event flow and tracing"
+    target: "2027-02-28"
+    problem: The saga, notifications and projections all rely on reliable, ordered, idempotent events.
+    goals:
+      - Transactional outbox with a single active poller (ordering per restaurant)
+      - Idempotent consumers (processed_event)
+      - One trace across HTTP and Kafka
+    non_goals:
+      - Debezium (planned after MVP)
+    exit:
+      - A fake reservation produces exactly one email even when the event is delivered twice
+      - The whole flow is visible as one trace in Grafana
+
+  - id: E06
+    title: "epic: restaurant configuration and tenancy"
+    target: "2027-04-11"
+    problem: Bookings need restaurant, table and policy configuration, isolated per tenant.
+    goals:
+      - Configuration API with events
+      - Row-level security that cannot be bypassed by the application role
+      - Manager settings UI (in MVP)
+    non_goals:
+      - Drag-and-drop floor editor (after MVP)
+    exit:
+      - Cross-tenant read/write returns 404 or zero rows, over REST
+
+  - id: E07
+    title: "epic: double-booking-proof reservations"
+    target: "2027-05-09"
+    problem: Two guests must never hold the same table at the same time, even under heavy concurrency.
+    goals:
+      - Exclusion constraint as the single source of truth
+      - Pure, property-tested table assignment
+      - Idempotent hold API with clear 409 alternatives
+    non_goals:
+      - Table combinations for large parties (after MVP)
+    exit:
+      - 200 concurrent holds on one table yield exactly one success, in CI
+
+  - id: E08
+    title: "epic: deposits and payment saga"
+    target: "2027-06-20"
+    problem: Deposits move money; every failure path (duplicate IPN, late payment, crash mid-saga) must stay correct.
+    goals:
+      - VNPay sandbox adapter with verified IPN
+      - Orchestrated saga persisted step by step
+      - Cancellation refunds
+    non_goals:
+      - Event-sourced deposit account and ledger (after MVP)
+      - MoMo
+    exit:
+      - Killing the booking pod mid-saga loses neither money nor the table
+      - A duplicated IPN produces one payment and one email
+
+issues:
+  # ───────────────────────────── Sprint 0 ─────────────────────────────
+  - id: S0-01
+    epic: E00
+    sprint: 0
+    title: "project: set up dev machine toolchain"
+    type: chore
+    areas: [project]
+    priority: p1
+    size: s
+    estimate: 2
+    context: >-
+      The main machine is a Windows laptop with 16 GB RAM, so all development runs inside WSL2.
+      A secondary machine is used only when travelling. Pin tool versions in the repo so any machine is rebuilt the same way.
+    acceptance:
+      - "WSL2 with Ubuntu; source code lives in the Linux file system (~/code), not under /mnt/c"
+      - "Docker Engine installed inside WSL2 (no Docker Desktop); `docker run hello-world` works"
+      - ".wslconfig limits WSL to 7 GB RAM and 4 GB swap with gradual memory reclaim"
+      - "mise pins Temurin JDK 25, Maven, Node LTS, pnpm and uv; gh, make and gitleaks installed"
+      - "VS Code (Remote - WSL) is the main editor with the extensions in .vscode/extensions.json installed in WSL; IntelliJ Community optional; Bruno installed"
+      - ".vscode/extensions.json and .vscode/settings.json committed (no machine-specific settings)"
+      - "Only tools needed for S0–S4 are installed: kubectl, helm, k3d and terraform are added in S5-01, JDK 21 in S17"
+      - "Tool versions pinned in `mise.toml` committed to the repo"
+      - "Secondary machine is set up only when first needed (OrbStack plus the same mise.toml), following the rules in S0-02"
+
+  - id: S0-02
+    epic: E00
+    sprint: 0
+    title: "project: configure git identity, commit signing and account security"
+    type: chore
+    areas: [project, security]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S0-01]
+    context: Rulesets require signed commits; the commit email must not leak a personal address.
+    acceptance:
+      - Commit email is the GitHub noreply address
+      - Vigilant mode enabled
+      - A test commit shows "Verified"
+      - SSH keys are per machine and registered on GitHub for both authentication and signing
+      - "Secrets kept in a password manager; two-factor authentication on every external account; recovery codes stored safely"
+      - "Secondary machine: git identity scoped to the project folder; no production secrets stored there"
+
+  - id: S0-03
+    epic: E00
+    sprint: 0
+    title: "project: create repositories and base settings"
+    type: chore
+    areas: [project]
+    priority: p1
+    size: xs
+    estimate: 1
+    depends_on: [S0-02]
+    context: Monorepo for code, a separate GitOps repo for environment config, a private repo for personal notes.
+    acceptance:
+      - "feastround (public) and feastround-notes (private) exist; feastround-gitops (public) is created in S5, when it is first needed"
+      - Squash merge only, auto-merge allowed, head branches deleted automatically
+      - Wiki and Discussions disabled; description, website and topics set
+      - Default GITHUB_TOKEN permission is read-only
+      - "First commit pushed straight to main (the only one before rulesets): one-line README.md, .gitignore, .gitattributes with `* text=auto eol=lf`, .editorconfig"
+      - "`gitleaks dir .` reports nothing before the first push"
+      - Repositories cloned into ~/code inside WSL
+
+  - id: S0-04
+    epic: E00
+    sprint: 0
+    title: "ci: configure rulesets and repository security features"
+    type: chore
+    areas: [ci, security]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S0-03]
+    context: Protection must exist before the first line of code so that every change goes through a PR.
+    acceptance:
+      - "Ruleset main: no deletion, no force push, linear history, signed commits, PR required (0 approvals), conversation resolution, squash only"
+      - "Required checks configured once the workflows exist (ci-gate, pr-title, gitleaks, dependency-review)"
+      - "Ruleset release-tags: v* tags cannot be updated or deleted"
+      - Dependabot alerts and security updates, secret scanning with push protection, CodeQL default setup, private vulnerability reporting
+      - A direct push to main is rejected
+    notes: Required status checks can only be selected after each workflow has run once; add them in S1-02 / S1-03.
+
+  - id: S0-05
+    epic: E00
+    sprint: 0
+    title: "docs: add governance files and issue/PR templates"
+    type: docs
+    areas: [docs, project]
+    priority: p1
+    size: m
+    estimate: 3
+    depends_on: [S0-03]
+    context: Templates and governance files make the process visible and repeatable.
+    acceptance:
+      - "README (first version, with licence note), LICENSE (all rights reserved), CONTRIBUTING, SECURITY, CODEOWNERS"
+      - PR template and seven issue forms; blank issues disabled
+      - labels.yml synced by the labels workflow
+      - docs/process/working-agreement.md summarises branching, commits, PR flow, DoR and DoD
+      - ".env.example (names and harmless local values only), .dockerignore, docs/security/secrets.md"
+
+  - id: S0-06
+    epic: E00
+    sprint: 0
+    title: "project: set up GitHub Project, fields, views and milestones"
+    type: chore
+    areas: [project]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S0-03]
+    context: The Project is the single board for planning, WIP limits and velocity.
+    acceptance:
+      - "Fields: Status, Priority, Size, Estimate (h), Actual (h), Iteration, Phase, Area, Target date"
+      - "Iteration: 2 weeks from Monday 2026-12-14, titled 'Sprint 0', 'Sprint 1', …; 2027-02-08 → 02-14 is a break"
+      - "Views: Sprint board, Backlog, Roadmap, Velocity, Bugs & incidents"
+      - Built-in workflows for added, closed and merged items; auto-archive after 14 days
+      - Milestones created (the backlog script also creates them if missing)
+
+  - id: S0-07
+    epic: E00
+    sprint: 0
+    title: "infra: register external accounts and reserve OCI A1 capacity"
+    type: chore
+    areas: [infra, project]
+    priority: p1
+    size: s
+    estimate: 2
+    context: >-
+      Home region ap-singapore-1 is permanent and often out of A1 capacity. Reserving the
+      instance now avoids being blocked in S5.
+    acceptance:
+      - "Oracle Cloud account in ap-singapore-1 with MFA"
+      - "Spending guardrails in place before anything is created: budget alert and a quota policy that allows only free-tier compute (A1 up to 2 OCPU / 12 GB)"
+      - "One A1 instance (2 OCPU / 12 GB) created by hand; retry daily if out of capacity"
+      - Only resources labelled "Always Free" are created
+      - Cloudflare, SonarQube Cloud, VNPay sandbox, healthchecks.io accounts; Discord webhook
+      - eu.org domain application submitted
+      - "Name check for 'FeastRound' (search engines, GitHub, domains, trademark databases) recorded in the notes repo"
+      - All secrets stored in the password manager
+    notes: >-
+      The Oracle part is postponed: redo the RAM budget for a 12 GB node first, then finish it by S4 at the latest.
+      S5-01 imports this instance with `terraform import` instead of creating a new one.
+      Every sprint retro: check OCI Cost Analysis shows 0 for the month.
+
+  - id: S0-08
+    epic: E00
+    sprint: 0
+    title: "project: bootstrap backlog for sprints 1–4"
+    type: chore
+    areas: [project]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S0-05, S0-06]
+    context: Creating ~30 issues by hand is slow and error-prone; the script is reused for later phases.
+    acceptance:
+      - tools/backlog/create_backlog.py creates labels, milestones, epics, issues and sub-issue links
+      - Issues are added to the Project with Iteration, Size, Estimate, Priority, Phase
+      - A second run creates nothing new
+
+  - id: S0-09
+    epic: E01
+    sprint: 0
+    title: "platform: scaffold Maven monorepo with BOM and wrapper"
+    type: chore
+    areas: [platform, ci]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S0-01, S0-03]
+    context: One build for all JVM modules, with versions managed in one place.
+    acceptance:
+      - Root aggregator pom, platform-bom, Maven Wrapper, toolchains for JDK 25
+      - Spotless with palantir-java-format; `mvn spotless:check` fails on bad formatting
+      - ".gitattributes extended to mark generated code as linguist-generated"
+      - "Makefile targets: up, down, test, fmt"
+
+  # ───────────────────────────── Sprint 1 ─────────────────────────────
+  - id: S1-01
+    epic: E02
+    sprint: 1
+    title: "infra: add local infrastructure with Docker Compose"
+    type: feature
+    areas: [infra]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S0-03]
+    context: Every developer loop needs Postgres, Kafka, Valkey, Keycloak and a mail catcher.
+    acceptance:
+      - "Postgres init script creates one database and two roles per service: <svc>_migrator (owner) and <svc>_app (no BYPASSRLS)"
+      - Kafka in KRaft mode, Valkey, Keycloak (dev mode), Mailpit
+      - "Compose profiles: core, full, obs; all services have health checks"
+    tests: [integration]
+
+  - id: S1-02
+    epic: E01
+    sprint: 1
+    title: "ci: add CI pipeline with path filtering and ci-gate"
+    type: chore
+    areas: [ci]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S0-09]
+    context: Path filtering keeps CI fast; a single aggregating job keeps required checks correct.
+    acceptance:
+      - "ci.yml: changes job (paths filter) → java job (affected modules) → ci-gate (if: always)"
+      - Maven cache keyed on pom.xml hashes
+      - "pr-hygiene.yml: PR title lint (Conventional Commits, allowed scopes), linked issue check, labeler, pr-size"
+      - A docs-only PR passes ci-gate with the java job skipped
+      - ci-gate and pr-title added as required checks in the main ruleset
+
+  - id: S1-03
+    epic: E01
+    sprint: 1
+    title: "ci: add secret scanning, dependency review and git hooks"
+    type: chore
+    areas: [ci, security]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S1-02]
+    context: Secrets and vulnerable dependencies must be stopped before merge, ideally before commit.
+    acceptance:
+      - "security.yml: gitleaks, dependency-review (fail on high, deny AGPL/SSPL), weekly schedule"
+      - "lefthook: gitleaks, spotless and commitlint run before commit"
+      - All actions pinned to full commit SHAs; GITHUB_TOKEN permissions minimal
+      - gitleaks and dependency-review added as required checks
+
+  - id: S1-04
+    epic: E02
+    sprint: 1
+    title: "platform: add starter with problem details and JSON logging"
+    type: feature
+    areas: [platform]
+    priority: p1
+    size: m
+    estimate: 3
+    depends_on: [S0-09]
+    context: Every service must fail and log the same way.
+    acceptance:
+      - Errors follow RFC 9457 with a FeastRound error code
+      - JSON logs include traceId; no personal data logged
+      - Jackson 3 defaults (dates as ISO-8601, fail on unknown properties where appropriate)
+      - The starter has its own tests
+    tests: [unit]
+
+  - id: S1-05
+    epic: E02
+    sprint: 1
+    title: "booking: scaffold hexagonal service with architecture tests"
+    type: feature
+    areas: [booking, platform]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S1-04, S1-01]
+    context: This service is the template for all others.
+    acceptance:
+      - Packages domain, application, adapter
+      - ArchUnit rules live in platform-test and fail when domain imports Spring or infrastructure
+      - One Testcontainers integration test (Postgres + Flyway) runs in CI
+    tests: [unit, integration]
+
+  - id: S1-06
+    epic: E01
+    sprint: 1
+    title: "docs: add ADR template, index and ADR on microservices"
+    type: adr
+    areas: [docs]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S0-03]
+    context: The first question an interviewer asks is why microservices at this scale.
+    acceptance:
+      - docs/adr/0000-template.md (MADR) and docs/adr/README.md index
+      - "ADR: microservices over a modular monolith — states honestly that a real team should start with a modular monolith, and why this project does not"
+
+  # ───────────────────────────── Sprint 2 ─────────────────────────────
+  - id: S2-01
+    epic: E01
+    sprint: 2
+    title: "api: add OpenAPI linting and breaking-change detection"
+    type: chore
+    areas: [api, ci]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S1-02]
+    context: The API is a contract with web and mobile clients; breaking it must be deliberate.
+    acceptance:
+      - "api/openapi/common.yaml with Problem, Page and Money schemas"
+      - "Spectral ruleset: plural kebab-case paths, Problem Details for errors, paginated lists, operationId and examples"
+      - oasdiff compares against main and fails on breaking changes
+
+  - id: S2-02
+    epic: E02
+    sprint: 2
+    title: "platform: scaffold remaining services and gateway"
+    type: feature
+    areas: [platform, gateway]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S1-05]
+    context: All five services and the gateway must boot before features land in them.
+    acceptance:
+      - restaurant, payment, floor, notification services from the template
+      - Spring Cloud Gateway application
+      - Each exposes health, info (with version and commit) and Prometheus metrics
+
+  - id: S2-03
+    epic: E03
+    sprint: 2
+    title: "infra: manage Keycloak realm as code"
+    type: feature
+    areas: [infra, security]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S1-01]
+    context: The cluster must be rebuildable without clicking in the Keycloak console.
+    acceptance:
+      - keycloak-config-cli applies the realm on start
+      - "Realm feastround: clients web-bff, gateway, one per service; roles diner, host, manager, platform-admin"
+      - Demo users for each role
+      - The same files are used locally and in the cluster
+
+  - id: S2-04
+    epic: E03
+    sprint: 2
+    title: "platform: add resource-server security and tenant context"
+    type: feature
+    areas: [platform, gateway, security]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S2-02, S2-03]
+    risk: [security]
+    context: Services must never trust tenant information sent by the client.
+    acceptance:
+      - JWT validation and role mapping in the starter
+      - TenantContext populated from token claims only
+      - Gateway validates JWT, relays the token, routes and applies CORS
+      - A request without a valid token gets 401; wrong role gets 403
+    tests: [unit, integration]
+
+  - id: S2-05
+    epic: E01
+    sprint: 2
+    title: "ci: add release-please and cut v0.2.0"
+    type: chore
+    areas: [ci]
+    priority: p1
+    size: xs
+    estimate: 1
+    depends_on: [S1-02]
+    context: Every sprint ends with a release; the changelog is generated from commits.
+    acceptance:
+      - Manifest mode, single component "feastround"
+      - v0.2.0 GitHub Release with notes
+
+  - id: S2-06
+    epic: E07
+    sprint: 2
+    title: "adr: exclusion constraint over distributed locks"
+    type: adr
+    areas: [booking, docs]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S1-06]
+    context: The core correctness guarantee of the product.
+    acceptance:
+      - Compares exclusion constraint, Redlock, SELECT FOR UPDATE, serializable isolation
+      - Explains why table_allocation is not partitioned by month (exclusion constraints and partitioning) and the archive approach
+      - Defines how the claim "zero double bookings" is tested
+
+  - id: S2-07
+    epic: E08
+    sprint: 2
+    title: "adr: orchestrated saga for deposits"
+    type: adr
+    areas: [booking, payment, docs]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S1-06]
+    context: The deposit flow has 3–4 steps and many failure paths; its state must be visible.
+    acceptance:
+      - Compares orchestration, choreography and Temporal
+      - Lists every step, its compensation and its timeout
+
+  # ───────────────────────────── Sprint 3 ─────────────────────────────
+  - id: S3-01
+    epic: E03
+    sprint: 3
+    title: "web: add Next.js app with BFF login"
+    type: feature
+    areas: [web, security]
+    priority: p1
+    size: l
+    estimate: 6
+    depends_on: [S2-04]
+    risk: [security]
+    context: Tokens must never be readable from browser JavaScript.
+    acceptance:
+      - "1-hour spike first: Auth.js vs Better Auth vs openid-client; result recorded in an ADR"
+      - App Router, TypeScript strict, Tailwind and shadcn/ui
+      - Session in an HttpOnly, Secure, SameSite=Lax cookie; CSRF protection
+      - Login and logout work; a server component calls a protected API
+    tests: [unit, e2e]
+
+  - id: S3-02
+    epic: E03
+    sprint: 3
+    title: "api: first contract-first endpoint with generated server and client"
+    type: feature
+    areas: [api, restaurant, web]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S2-01, S2-02]
+    context: Proves the whole contract-first loop before features depend on it.
+    acceptance:
+      - "GET /api/v1/restaurants/{id} defined in api/openapi/restaurant.yaml"
+      - openapi-generator (spring, interfaceOnly) generates the interface; the controller implements it
+      - orval generates packages/api-client with TanStack Query hooks; pnpm workspace set up
+      - Changing the spec without the code fails the build
+    tests: [integration, contract]
+
+  - id: S3-03
+    epic: E01
+    sprint: 3
+    title: "ci: add web checks and SonarQube Cloud analysis"
+    type: chore
+    areas: [ci, web]
+    priority: p1
+    size: m
+    estimate: 3
+    depends_on: [S3-01]
+    context: The web app needs the same gates as the JVM code.
+    acceptance:
+      - "web job: lint, typecheck, Vitest, build; wired into ci-gate"
+      - SonarQube Cloud analysis for Java and TypeScript (quality gate made required in S4)
+      - Enable the npm ecosystem in dependabot.yml
+
+  - id: S3-04
+    epic: E01
+    sprint: 3
+    title: "project: add off-GitHub backup of repositories and issues"
+    type: chore
+    areas: [project]
+    priority: p3
+    size: xs
+    estimate: 1
+    depends_on: [S0-03]
+    context: If the GitHub account is ever locked, code, issues, PRs and ADR discussions must not be lost.
+    acceptance:
+      - "`tools/backup/mirror.sh` mirrors the three repositories with `git clone --mirror`"
+      - Issues and pull requests are exported to JSON with `gh`
+      - Output goes to a folder on a local disk, never into a repository
+      - First run done; a monthly reminder is added to the retro checklist
+
+  # ───────────────────────────── Sprint 4 ─────────────────────────────
+  - id: S4-01
+    epic: E04
+    sprint: 4
+    title: "platform: transactional outbox with single active poller"
+    type: feature
+    areas: [platform]
+    priority: p1
+    size: l
+    estimate: 6
+    depends_on: [S1-04, S1-01]
+    context: >-
+      "Saved but not announced" must be impossible. Several pollers with SKIP LOCKED
+      would break per-restaurant ordering, so only one poller is active at a time.
+    acceptance:
+      - outbox table and an API that writes events in the business transaction
+      - "Poller: SKIP LOCKED plus a Postgres advisory lock so only one instance publishes"
+      - CloudEvents envelope; Kafka key = restaurantId
+      - "Testcontainers: event published after commit, not after rollback; order preserved per key"
+    tests: [integration]
+
+  - id: S4-02
+    epic: E04
+    sprint: 4
+    title: "notification: idempotent consumer sends confirmation email"
+    type: feature
+    areas: [notification, platform]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S4-01]
+    context: Kafka delivers at least once; the guest must receive exactly one email.
+    acceptance:
+      - processed_event written in the same transaction as the side effect
+      - Delivering the same event twice sends one email (asserted through the Mailpit API)
+    tests: [integration]
+
+  - id: S4-03
+    epic: E04
+    sprint: 4
+    title: "platform: distributed tracing across HTTP and Kafka"
+    type: feature
+    areas: [platform]
+    priority: p1
+    size: m
+    estimate: 4
+    depends_on: [S4-02]
+    context: Debugging a saga across services is impossible without one trace.
+    acceptance:
+      - OpenTelemetry Java agent on every service; LGTM stack in the obs compose profile
+      - Trace context propagated through Kafka headers
+      - Screenshot of one trace spanning gateway → booking → Kafka → notification in the PR
+
+  - id: S4-04
+    epic: E06
+    sprint: 4
+    title: "adr: shared-schema multi-tenancy with forced RLS"
+    type: adr
+    areas: [platform, security, docs]
+    priority: p1
+    size: s
+    estimate: 2
+    depends_on: [S1-06]
+    context: Table owners bypass RLS; the decision must include role separation.
+    acceptance:
+      - Compares shared schema + RLS, schema per tenant, database per tenant
+      - "Specifies <svc>_migrator vs <svc>_app roles, FORCE ROW LEVEL SECURITY and SET LOCAL app.tenant_id"
+      - Defines the cross-tenant test for REST and WebSocket
+
+  - id: S4-05
+    epic: E07
+    sprint: 4
+    title: "docs: design reservation, allocation and deposit flow"
+    type: docs
+    areas: [booking, payment, docs]
+    priority: p1
+    size: m
+    estimate: 3
+    depends_on: [S2-06, S2-07]
+    risk: [money]
+    context: The design doc that S8–S11 implement.
+    acceptance:
+      - Domain model and invariants; state machine of a reservation with deposit
+      - "Idempotency-Key semantics: scope user+key, 24 h retention, stored response, 422 on payload mismatch, 409 while in flight"
+      - "Money flow: deposits go to each restaurant's own VNPay merchant; the platform never holds funds (licensing)"
+      - Failure modes (duplicate IPN, late payment, crash mid-saga) and how each is handled
+      - Measurements to collect

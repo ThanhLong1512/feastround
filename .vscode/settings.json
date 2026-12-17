@@ -1,0 +1,43 @@
+{
+  // Shared workspace settings. Nothing machine-specific (paths, JDK locations) belongs here.
+
+  // Files: LF everywhere (Windows + Mac share the repo), tidy endings
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "**/target": true,
+    "**/node_modules": true,
+    "**/.next": true
+  },
+  "search.exclude": {
+    "**/target": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/coverage": true,
+    "**/pnpm-lock.yaml": true
+  },
+
+  // Formatting: Spotless (palantir-java-format) is the source of truth for Java -> run `make fmt`
+  "editor.formatOnSave": true,
+  "[java]": { "editor.formatOnSave": false },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[yaml]": { "editor.defaultFormatter": "redhat.vscode-yaml" },
+  "[markdown]": { "editor.defaultFormatter": "yzhang.markdown-all-in-one" },
+
+  // Java
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.compile.nullAnalysis.mode": "automatic",
+
+  // Privacy: this is a public project; keep vendor telemetry off
+  "telemetry.telemetryLevel": "off",
+  "redhat.telemetry.enabled": false,
+  "gitlens.telemetry.enabled": false,
+
+  // Spell checking for English docs and code
+  "cSpell.language": "en",
+  "cSpell.words": ["feastround", "valkey", "keycloak", "outbox", "testcontainers", "archunit", "jspecify", "orval", "cloudevents", "vnpay"]
+}

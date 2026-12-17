@@ -1,0 +1,56 @@
+{
+  // VS Code offers these when the repo is opened. With WSL, install them "in WSL".
+  "recommendations": [
+    // Remote development
+    "ms-vscode-remote.remote-wsl",
+    "ms-vscode-remote.remote-ssh",
+
+    // Java and Spring Boot
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-boot-dev-pack",
+
+    // Web: Next.js, TypeScript, Tailwind, tests
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "yoavbls.pretty-ts-errors",
+    "vitest.explorer",
+    "ms-playwright.playwright",
+
+    // API contracts and HTTP
+    "42crunch.vscode-openapi",
+    "stoplight.spectral",
+    "asyncapi.asyncapi-preview",
+    "bruno-api-client.bruno",
+
+    // Data and messaging
+    "ms-ossdata.vscode-pgsql",
+    "jeppeandersen.vscode-kafka",
+
+    // Containers, Kubernetes, infrastructure
+    "ms-azuretools.vscode-containers",
+    "ms-kubernetes-tools.vscode-kubernetes-tools",
+    "hashicorp.terraform",
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+    "hverlin.mise-vscode",
+
+    // Git and GitHub
+    "eamodio.gitlens",
+    "github.vscode-pull-request-github",
+    "github.vscode-github-actions",
+    "vivaxy.vscode-conventional-commits",
+
+    // Code quality
+    "sonarsource.sonarlint-vscode",
+    "editorconfig.editorconfig",
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
+    "mikestead.dotenv",
+
+    // Docs
+    "yzhang.markdown-all-in-one",
+    "bierner.markdown-mermaid",
+    "davidanson.vscode-markdownlint"
+  ]
+}

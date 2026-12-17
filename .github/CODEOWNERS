@@ -1,0 +1,7 @@
+# Ownership is explicit even on a solo project: it documents who reviews what,
+# and it is ready for collaborators. Later rules override earlier ones.
+*                      @ThanhLong1512
+/api/                  @ThanhLong1512
+/infra/                @ThanhLong1512
+/.github/              @ThanhLong1512
+/docs/adr/             @ThanhLong1512

@@ -1,0 +1,29 @@
+name: Bug
+description: Something does not work as specified
+title: "<area>: <what is wrong>"
+labels: ["type/bug"]
+body:
+  - type: dropdown
+    id: env
+    attributes: { label: Environment, options: [local, staging, prod] }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version / commit, description: "From /actuator/info or the release tag" }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: textarea
+    id: expected-actual
+    attributes: { label: Expected vs actual }
+    validations: { required: true }
+  - type: input
+    id: trace
+    attributes: { label: Trace ID / log link }
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: ["S1 – money or data wrong", "S2 – core flow broken", "S3 – degraded", "S4 – cosmetic"]
+    validations: { required: true }

@@ -1,0 +1,41 @@
+name: Epic
+description: A large body of work delivered through sub-issues
+title: "epic: <outcome in a few words>"
+labels: ["type/epic"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or broken today, and why does it matter now?
+    validations: { required: true }
+  - type: textarea
+    id: goals
+    attributes:
+      label: Goals
+      description: Outcomes this epic commits to.
+    validations: { required: true }
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: Non-goals
+      description: What is explicitly out of scope.
+    validations: { required: true }
+  - type: input
+    id: design
+    attributes:
+      label: Design doc / ADR
+      description: Link, or "not needed" with a reason.
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Success metrics
+      description: Numbers or observable facts that prove the epic worked.
+  - type: textarea
+    id: exit
+    attributes:
+      label: Exit criteria
+      description: Checklist that must be true to close the epic. Sub-issues are added after creation.
+      value: |
+        - [ ] 
+    validations: { required: true }

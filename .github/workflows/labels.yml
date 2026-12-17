@@ -1,0 +1,38 @@
+name: labels
+
+# Creates or updates every label in .github/labels.yml.
+# Uses only the preinstalled gh and yq on the runner: no third-party action.
+# Labels that are not in the file are left alone (never deleted automatically).
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/labels.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # TODO(S1-03): pin to a full commit SHA (P-73); Dependabot keeps it updated.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sync labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          count=$(yq 'length' .github/labels.yml)
+          for i in $(seq 0 $((count - 1))); do
+            name=$(yq -r ".[$i].name" .github/labels.yml)
+            color=$(yq -r ".[$i].color" .github/labels.yml)
+            desc=$(yq -r ".[$i].description" .github/labels.yml)
+            gh label create "$name" --color "$color" --description "$desc" --force
+          done
+          echo "Synced $count labels."

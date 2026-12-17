@@ -1,0 +1,34 @@
+name: Incident
+description: Something went wrong on staging or the public demo
+title: "incident: <short description> (<YYYY-MM-DD>)"
+labels: ["type/incident", "prio/p0"]
+body:
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Who or what was affected, for how long, with numbers if possible.
+    validations: { required: true }
+  - type: textarea
+    id: detection
+    attributes:
+      label: Detection
+      description: Alert, synthetic check, or a person? How long until detected?
+    validations: { required: true }
+  - type: textarea
+    id: timeline
+    attributes:
+      label: Timeline (UTC+7)
+      value: |
+        | Time | Event |
+        |---|---|
+        |  |  |
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Mitigation
+  - type: input
+    id: postmortem
+    attributes:
+      label: Postmortem link
+      description: Required before closing (docs/postmortems/).

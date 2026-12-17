@@ -1,0 +1,30 @@
+# Keeps secrets and build noise out of the Docker build context.
+# Images are published to a public registry: anything copied in is public.
+
+**/.env
+**/.env.*
+!**/.env.example
+**/*.env
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/kubeconfig*
+**/*.tfstate*
+**/*.tfvars
+**/.terraform/
+**/sealed-secrets-key*
+
+.git/
+.github/
+.idea/
+.vscode/
+**/node_modules/
+**/.next/
+**/target/
+!**/target/*.jar
+**/coverage/
+tests/
+docs/
+infra/
+*.md

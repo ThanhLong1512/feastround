@@ -1,0 +1,63 @@
+name: pr-hygiene
+
+# Checks the title and the linked issue, and sets the area and size labels.
+# Only pr-title is a required check. Title and description are untrusted input:
+# they reach the scripts as environment variables, never inside the script text.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: tools/ci/check-pr-title.sh
+
+  linked-issue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: tools/ci/check-linked-issue.sh
+
+  labels:
+    # Forks get a read-only token and cannot set labels.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Area labels
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+      - name: Size label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS_URL: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+        run: |
+          size=$(tools/ci/pr-size.sh HEAD^1 HEAD)
+          gh api "$LABELS_URL" --jq '.[].name | select(startswith("pr-size/"))' | while read -r old; do
+            [ "$old" = "$size" ] || gh api --silent -X DELETE "$LABELS_URL/${old/\//%2F}"
+          done
+          gh api --silent -X POST "$LABELS_URL" -f "labels[]=$size"
+          echo "Set $size."

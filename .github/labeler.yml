@@ -1,4 +1,4 @@
-# Used by actions/labeler in pr-hygiene.yml (added in S1-02).
+# Used by actions/labeler in pr-hygiene.yml.
 area/booking:      [{ changed-files: [{ any-glob-to-any-file: "services/booking-service/**" }] }]
 area/payment:      [{ changed-files: [{ any-glob-to-any-file: "services/payment-service/**" }] }]
 area/floor:        [{ changed-files: [{ any-glob-to-any-file: "services/floor-service/**" }] }]
@@ -11,5 +11,5 @@ area/platform:     [{ changed-files: [{ any-glob-to-any-file: ["platform/**", "p
 area/api:          [{ changed-files: [{ any-glob-to-any-file: "api/**" }] }]
 area/web:          [{ changed-files: [{ any-glob-to-any-file: ["apps/web/**", "packages/**"] }] }]
 area/infra:        [{ changed-files: [{ any-glob-to-any-file: ["infra/**", "deploy/**"] }] }]
-area/ci:           [{ changed-files: [{ any-glob-to-any-file: [".github/workflows/**", ".github/*.yml"] }] }]
+area/ci:           [{ changed-files: [{ any-glob-to-any-file: [".github/workflows/**", ".github/rulesets/**", ".github/*.yml", "tools/ci/**"] }] }]
 area/docs:         [{ changed-files: [{ any-glob-to-any-file: ["docs/**", "*.md"] }] }]

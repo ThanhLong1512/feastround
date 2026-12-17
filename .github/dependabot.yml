@@ -1,7 +1,7 @@
 # Version updates, grouped per ecosystem, every Monday (Asia/Ho_Chi_Minh).
 # Security updates are enabled separately in repository settings.
 # Ecosystems whose manifests do not exist yet are commented out; enable them
-# in the sprint that introduces them (maven: S0-09, npm: S3, docker: S6, terraform: S5).
+# in the sprint that introduces them (npm: S3, docker: S6, terraform: S5).
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -12,16 +12,16 @@ updates:
     labels: ["dependencies", "area/ci"]
     commit-message: { prefix: "ci", include: "scope" }
 
-  # - package-ecosystem: "maven"            # enable in S0-09 (root pom.xml)
-  #   directory: "/"
-  #   schedule: { interval: "weekly", day: "monday", time: "07:00", timezone: "Asia/Ho_Chi_Minh" }
-  #   groups:
-  #     spring: { patterns: ["org.springframework*"] }
-  #     test: { patterns: ["org.junit*", "org.testcontainers*", "org.mockito*", "com.tngtech.archunit*", "net.jqwik*"] }
-  #     other: { patterns: ["*"] }
-  #   labels: ["dependencies", "area/platform"]
-  #   commit-message: { prefix: "build", prefix-development: "build", include: "scope" }
-  #   open-pull-requests-limit: 5
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday", time: "07:00", timezone: "Asia/Ho_Chi_Minh" }
+    groups:
+      spring: { patterns: ["org.springframework*"] }
+      test: { patterns: ["org.junit*", "org.testcontainers*", "org.mockito*", "com.tngtech.archunit*", "net.jqwik*"] }
+      other: { patterns: ["*"] }
+    labels: ["dependencies", "area/platform"]
+    commit-message: { prefix: "build", prefix-development: "build", include: "scope" }
+    open-pull-requests-limit: 5
 
   # - package-ecosystem: "npm"            # enable in S3 (apps/web, packages/*)
   #   directory: "/"

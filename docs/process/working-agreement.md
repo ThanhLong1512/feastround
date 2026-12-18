@@ -35,7 +35,7 @@ At most 2 issues in progress and 3 in review.
 
 | Check | Passes when | Blocks merging |
 |---|---|---|
-| `ci-gate` | the affected Java modules build and pass their tests, or no Java build is needed | yes |
+| `ci-gate` | the affected Java modules build and pass their tests, and a changed local infrastructure starts and passes `make smoke`; jobs that are not needed are skipped | yes |
 | `pr-title` | the title follows Conventional Commits with a known type and scope | yes |
 | `gitleaks` | no secret is found in the code or its history | yes |
 | `dependency-review` | no new dependency has a high or critical vulnerability, or an AGPL or SSPL licence | yes |

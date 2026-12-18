@@ -23,16 +23,19 @@ mkdir -p platform/platform-bom services/a/src services/b
 touch pom.xml platform/platform-bom/pom.xml services/a/pom.xml services/b/pom.xml
 affected() { printf '%s\n' "$@" | "$here/affected-modules.sh" | paste -sd' ' -; }
 
-check "docs only"            "java=false modules="                     "$(affected README.md docs/a/b.md docs/pic.png)"
-check "no files"             "java=false modules="                     "$(affected "")"
-check "one module"           "java=true modules=services/a"            "$(affected services/a/src/X.java README.md)"
-check "two modules"          "java=true modules=services/a,services/b" "$(affected services/b/x services/a/src/X.java services/a/pom.xml)"
-check "docs inside a module" "java=false modules="                     "$(affected services/a/README.md)"
-check "root pom"             "java=true modules="                      "$(affected pom.xml services/a/pom.xml)"
-check "platform BOM"         "java=true modules="                      "$(affected platform/platform-bom/pom.xml)"
-check "CI workflow"          "java=true modules="                      "$(affected .github/workflows/ci.yml)"
-check "unknown path"         "java=true modules="                      "$(affected something/new.txt)"
-check "removed module"       "java=true modules="                      "$(affected services/gone/src/X.java)"
+check "docs only"            "java=false modules= compose=false"                     "$(affected README.md docs/a/b.md docs/pic.png)"
+check "no files"             "java=false modules= compose=false"                     "$(affected "")"
+check "one module"           "java=true modules=services/a compose=false"            "$(affected services/a/src/X.java README.md)"
+check "two modules"          "java=true modules=services/a,services/b compose=false" "$(affected services/b/x services/a/src/X.java services/a/pom.xml)"
+check "docs inside a module" "java=false modules= compose=false"                     "$(affected services/a/README.md)"
+check "root pom"             "java=true modules= compose=false"                      "$(affected pom.xml services/a/pom.xml)"
+check "platform BOM"         "java=true modules= compose=false"                      "$(affected platform/platform-bom/pom.xml)"
+check "CI workflow"          "java=true modules= compose=true"                      "$(affected .github/workflows/ci.yml)"
+check "unknown path"         "java=true modules= compose=false"                      "$(affected something/new.txt)"
+check "local infra"          "java=false modules= compose=true"        "$(affected deploy/local/docker-compose.yml docs/x.md)"
+check "env template"         "java=false modules= compose=true"        "$(affected .env.example)"
+check "Makefile"             "java=true modules= compose=true"         "$(affected Makefile)"
+check "removed module"       "java=true modules= compose=false"                      "$(affected services/gone/src/X.java)"
 
 title() { PR_TITLE="$1" status "$here/check-pr-title.sh"; }
 check "title with scope"     pass "$(title 'feat(booking): hold a table for ten minutes')"
@@ -62,13 +65,15 @@ check "feat without issue"   fail "$(issue 'feat(web): x' 'Refs #12')"
 check "template placeholder" fail "$(issue 'fix: x' 'Closes #<issue>')"
 check "docs without issue"   pass "$(issue 'docs: x' '')"
 
-gate() { CHANGES_RESULT="$1" JAVA_NEEDED="$2" JAVA_RESULT="$3" status "$here/ci-gate.sh"; }
-check "gate: build passed"      pass "$(gate success true success)"
-check "gate: docs only"         pass "$(gate success false skipped)"
-check "gate: build failed"      fail "$(gate success true failure)"
-check "gate: build cancelled"   fail "$(gate success true cancelled)"
-check "gate: wrongly skipped"   fail "$(gate success true skipped)"
-check "gate: detection failed"  fail "$(gate failure '' skipped)"
+gate() { status "$here/ci-gate.sh" "$@"; }
+check "gate: build passed"       pass "$(gate success java:true:success compose:false:skipped)"
+check "gate: docs only"          pass "$(gate success java:false:skipped compose:false:skipped)"
+check "gate: infra only"         pass "$(gate success java:false:skipped compose:true:success)"
+check "gate: build failed"       fail "$(gate success java:true:failure compose:false:skipped)"
+check "gate: infra failed"       fail "$(gate success java:false:skipped compose:true:failure)"
+check "gate: build cancelled"    fail "$(gate success java:true:cancelled)"
+check "gate: wrongly skipped"    fail "$(gate success java:true:skipped)"
+check "gate: detection failed"   fail "$(gate failure java::skipped)"
 
 commit() { git add -A && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm x; }
 echo "*.lock linguist-generated=true" > .gitattributes

@@ -1,19 +1,34 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down test test-ci verify fmt fmt-check secrets hooks
+.PHONY: help env up down clean ps logs smoke test test-ci verify fmt fmt-check secrets hooks
 
-COMPOSE_FILE := deploy/local/docker-compose.yml
+COMPOSE := docker compose --env-file .env -f deploy/local/docker-compose.yml
+# make up PROFILES=full,obs overrides COMPOSE_PROFILES from .env
+PROFILES ?=
 MVN := ./mvnw --batch-mode --no-transfer-progress
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /|/' | awk -F'|' '{printf "  make %-10s %s\n", $$1, $$2}'
 
-up: ## Start the local infrastructure (added in S1-01)
-	@test -f $(COMPOSE_FILE) || { echo "$(COMPOSE_FILE) does not exist yet: it arrives with S1-01."; exit 1; }
-	docker compose -f $(COMPOSE_FILE) up -d --wait
+env: ## Create .env from .env.example if it does not exist
+	@test -f .env || { cp .env.example .env; echo "Created .env from .env.example (local defaults only)."; }
 
-down: ## Stop the local infrastructure
-	@test -f $(COMPOSE_FILE) || { echo "$(COMPOSE_FILE) does not exist yet: it arrives with S1-01."; exit 1; }
-	docker compose -f $(COMPOSE_FILE) down
+up: env ## Start the local infrastructure and wait until it is healthy
+	$(if $(PROFILES),COMPOSE_PROFILES=$(PROFILES)) $(COMPOSE) up -d --wait
+
+down: env ## Stop the local infrastructure, keep the data
+	$(COMPOSE) --profile '*' down
+
+clean: env ## Stop the local infrastructure and delete its data
+	$(COMPOSE) --profile '*' down --volumes
+
+ps: env ## Show the local containers
+	$(COMPOSE) --profile '*' ps
+
+logs: env ## Follow the logs of the local containers
+	$(COMPOSE) --profile '*' logs -f
+
+smoke: ## Check that the running local infrastructure works
+	deploy/local/smoke.sh
 
 test: ## Run the unit tests
 	$(MVN) test

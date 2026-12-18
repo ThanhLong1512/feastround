@@ -1,18 +1,12 @@
 #!/usr/bin/env bash
 # Checks a pull request title, passed in PR_TITLE, against Conventional Commits.
-# Types and scopes are explained in docs/process/working-agreement.md.
 set -euo pipefail
+# shellcheck source=tools/ci/conventional.sh
+source "$(dirname "$0")/conventional.sh"
 
-types="feat|fix|perf|refactor|test|docs|build|ci|chore|revert"
-scopes="booking|payment|floor|restaurant|notification|gateway|search|analytics"
-scopes="$scopes|platform|api|web|infra|deploy|ci|deps|deps-dev|docs|release"
-pattern="^($types)(\(($scopes)\))?!?: [^[:space:]](.*[^.[:space:]])?$"
-
-if [[ ! "${PR_TITLE:?}" =~ $pattern ]]; then
+if [[ ! "${PR_TITLE:?}" =~ $conventional_pattern ]]; then
   echo "The title must look like: type(scope): summary"
-  echo "  types:  ${types//|/, }"
-  echo "  scopes: ${scopes//|/, } (optional)"
-  echo "  no full stop at the end"
+  conventional_help
   exit 1
 fi
 echo "Title is valid."

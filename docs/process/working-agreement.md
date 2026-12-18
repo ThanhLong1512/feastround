@@ -37,9 +37,11 @@ At most 2 issues in progress and 3 in review.
 |---|---|---|
 | `ci-gate` | the affected Java modules build and pass their tests, or no Java build is needed | yes |
 | `pr-title` | the title follows Conventional Commits with a known type and scope | yes |
+| `gitleaks` | no secret is found in the code or its history | yes |
+| `dependency-review` | no new dependency has a high or critical vulnerability, or an AGPL or SSPL licence | yes |
 | `linked-issue` | a `feat`, `fix`, `perf` or `refactor` closes an issue | no |
 
-After a merge, `main` is always built in full. `make verify` runs the same build locally.
+After a merge, `main` is always built in full. `make verify` runs the same build locally, and the git hooks from `make hooks` run the secret, formatting and commit message checks before each commit.
 
 ## Definition of Done
 

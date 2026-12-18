@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Decides whether CI passed. Reads CHANGES_RESULT, JAVA_NEEDED and JAVA_RESULT.
-# A skipped Java job is fine only when no Java build was needed.
+# Decides whether CI passed.
+# Usage: ci-gate.sh <changes result> <job>:<needed>:<result>...
+# A skipped job is fine only when it was not needed.
 set -euo pipefail
 
-echo "changes=$CHANGES_RESULT java-needed=$JAVA_NEEDED java=$JAVA_RESULT"
-[ "$CHANGES_RESULT" = success ] || exit 1
-case "$JAVA_NEEDED:$JAVA_RESULT" in
-  true:success | false:skipped) echo "CI passed." ;;
-  *) exit 1 ;;
-esac
+echo "changes: $1"
+[ "$1" = success ] || exit 1
+shift
+for job in "$@"; do
+  IFS=: read -r name needed result <<<"$job"
+  echo "$name: needed=$needed result=$result"
+  case "$needed:$result" in
+    true:success | false:skipped) ;;
+    *) exit 1 ;;
+  esac
+done
+echo "CI passed."

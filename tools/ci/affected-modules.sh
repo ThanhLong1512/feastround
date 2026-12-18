@@ -2,11 +2,13 @@
 # Reads changed file paths on stdin and prints what CI has to build:
 #   java=true|false   whether the Java job runs
 #   modules=a,b       affected Maven modules; empty means all of them
+#   compose=true|false whether the local infrastructure is started and checked
 # A path that no rule knows leads to a full build, so nothing is skipped by accident.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 full=false
+compose=false
 modules=""
 
 # Prints the closest parent directory with a pom.xml, not counting the root.
@@ -27,11 +29,13 @@ while IFS= read -r file; do
     "") continue ;;
     # Every module depends on these, and Maven does not track BOM imports.
     platform/platform-bom/* | platform/platform-parent/*) full=true; continue ;;
-    # CI itself: prove that the build still works.
-    .github/workflows/ci.yml | tools/ci/*) full=true; continue ;;
+    # CI itself: prove that everything still works.
+    .github/workflows/ci.yml | tools/ci/* | Makefile) full=true; compose=true; continue ;;
+    # Local infrastructure only.
+    deploy/local/* | .env.example) compose=true; continue ;;
     # No effect on the Java build.
     *.md | docs/* | .github/* | .vscode/* | tools/backlog/* | tools/dev/*) continue ;;
-    LICENSE | .gitignore | .dockerignore | .env.example) continue ;;
+    LICENSE | .gitignore | .dockerignore) continue ;;
   esac
   module=$(module_of "$file")
   if [ -z "$module" ]; then
@@ -51,3 +55,4 @@ else
   echo "java=false"
   echo "modules="
 fi
+echo "compose=$compose"

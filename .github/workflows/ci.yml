@@ -1,7 +1,7 @@
 name: ci
 
 # Pull requests build only the affected modules; main always builds everything.
-# Only ci-gate is a required check: it also passes when the Java job is not needed.
+# Only ci-gate is a required check: it also passes when a job is not needed.
 
 on:
   pull_request:
@@ -22,6 +22,7 @@ jobs:
     outputs:
       java: ${{ steps.detect.outputs.java }}
       modules: ${{ steps.detect.outputs.modules }}
+      compose: ${{ steps.detect.outputs.compose }}
     steps:
       # A pull request is checked out as a merge commit: its first parent is the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +39,7 @@ jobs:
             git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD \
               | tools/ci/affected-modules.sh | tee -a "$GITHUB_OUTPUT"
           else
-            printf 'java=true\nmodules=\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'java=true\nmodules=\ncompose=true\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
   java:
@@ -67,8 +68,28 @@ jobs:
           MODULES: ${{ needs.changes.outputs.modules }}
         run: make verify
 
+  compose:
+    needs: changes
+    if: needs.changes.outputs.compose == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the local infrastructure (all profiles but obs)
+        run: make up PROFILES=full
+      - name: Check that it works
+        run: make smoke
+      - name: Show the logs
+        if: failure()
+        run: make ps && docker compose --env-file .env -f deploy/local/docker-compose.yml --profile '*' logs --tail 100
+      - name: Remove it
+        if: always()
+        run: make clean
+
   ci-gate:
-    needs: [changes, java]
+    needs: [changes, java, compose]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -78,7 +99,7 @@ jobs:
           persist-credentials: false
       - name: Check the results
         env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          JAVA_NEEDED: ${{ needs.changes.outputs.java }}
-          JAVA_RESULT: ${{ needs.java.result }}
-        run: tools/ci/ci-gate.sh
+          CHANGES: ${{ needs.changes.result }}
+          JAVA: java:${{ needs.changes.outputs.java }}:${{ needs.java.result }}
+          COMPOSE: compose:${{ needs.changes.outputs.compose }}:${{ needs.compose.result }}
+        run: tools/ci/ci-gate.sh "$CHANGES" "$JAVA" "$COMPOSE"

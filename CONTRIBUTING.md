@@ -31,3 +31,7 @@ feat(booking): hold a table for ten minutes
 - **Breaking change:** add `!` after the scope and a `BREAKING CHANGE:` paragraph in the description
 
 Scopes and the full rules are in the [working agreement](docs/process/working-agreement.md).
+
+## Architecture decisions
+
+Decisions that are hard to reverse are recorded as [ADRs](docs/adr/README.md).

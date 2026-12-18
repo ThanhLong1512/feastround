@@ -1,0 +1,15 @@
+# Git hooks: the same checks as CI, earlier. Install once with: make hooks
+# Tools come from mise.toml, so mise must be active in the shell.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --redact --no-banner
+    - name: format
+      glob: ["*.java", "**/*.java", "pom.xml", "**/pom.xml"]
+      run: make fmt-check
+
+commit-msg:
+  jobs:
+    - name: conventional-commits
+      run: tools/ci/check-commit-msg.sh {1}

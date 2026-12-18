@@ -47,6 +47,15 @@ check "full stop"            fail "$(title 'feat: add x.')"
 check "shell code in title"  fail "$(title '$(touch pwned)')"
 check "nothing was executed" fail "$(status test -e pwned)"
 
+msg() { printf '%s\n' "$@" > "$repo/msg.txt"; status "$here/check-commit-msg.sh" "$repo/msg.txt"; }
+check "commit message"        pass "$(msg 'fix(booking): free the table' '' 'Body text.')"
+check "comment lines skipped" pass "$(msg '# Please enter the message' 'docs: explain x')"
+check "bad commit message"    fail "$(msg 'WIP')"
+check "empty commit message"  fail "$(msg '')"
+check "merge commit"          pass "$(msg "Merge branch 'main' into feat/1-x")"
+check "fixup commit"          pass "$(msg 'fixup! feat: add x')"
+check "git revert"            pass "$(msg 'Revert "feat: add x"')"
+
 issue() { PR_TITLE="$1" PR_BODY="$2" status "$here/check-linked-issue.sh"; }
 check "feat with issue"      pass "$(issue 'feat(web): x' 'Closes #12')"
 check "feat without issue"   fail "$(issue 'feat(web): x' 'Refs #12')"

@@ -6,7 +6,8 @@ This is a solo project with [all rights reserved](LICENSE). Bug reports and idea
 
 1. Install [mise](https://mise.jdx.dev/getting-started.html) and [activate it](https://mise.jdx.dev/getting-started.html#activate-mise) in your shell.
 2. In the repository root run `mise trust` and `mise install`. This installs the exact versions in `mise.toml`.
-3. Run `make verify` to build everything. `make help` lists the other commands.
+3. Run `make hooks` once. Before each commit, git then checks for secrets and formatting, and checks the commit message.
+4. Run `make verify` to build everything. `make help` lists the other commands.
 
 On Windows, work inside WSL2 and keep the clone in the Linux file system.
 

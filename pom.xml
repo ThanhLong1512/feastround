@@ -14,6 +14,7 @@
   <modules>
     <module>platform/platform-bom</module>
     <module>platform/platform-parent</module>
+    <module>platform/platform-starter</module>
   </modules>
 
   <properties>

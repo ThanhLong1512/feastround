@@ -1,0 +1,32 @@
+# Local development values. Other environments override them through environment variables.
+spring:
+  application:
+    name: booking-service
+  datasource:
+    # The service runs as booking_app: rows only, no DDL, no BYPASSRLS.
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/booking
+    username: booking_app
+    password: ${BOOKING_DB_APP_PASSWORD}
+  flyway:
+    # Migrations run as booking_migrator, which owns the schema.
+    user: booking_migrator
+    password: ${BOOKING_DB_MIGRATOR_PASSWORD}
+    schemas: booking
+    default-schema: booking
+    create-schemas: false
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    java:
+      enabled: true

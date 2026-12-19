@@ -8,7 +8,8 @@ This is a solo project with [all rights reserved](LICENSE). Bug reports and idea
 2. In the repository root run `mise trust` and `mise install`. This installs the exact versions in `mise.toml`.
 3. Run `make hooks` once. Before each commit, git then checks for secrets and formatting, and checks the commit message.
 4. Start Docker, then run `make up` for the local infrastructure (PostgreSQL, Kafka, Valkey, Mailpit) and `make smoke` to check it. `make up PROFILES=full` adds Keycloak.
-5. Run `make verify` to build everything. `make help` lists the other commands.
+5. Run `make verify` to build everything. Integration tests start their own PostgreSQL in Docker.
+6. Run a service against the local infrastructure with `make run SERVICE=booking`. `make help` lists the other commands.
 
 On Windows, work inside WSL2 and keep the clone in the Linux file system.
 

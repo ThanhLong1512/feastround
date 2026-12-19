@@ -65,6 +65,17 @@ check "feat without issue"   fail "$(issue 'feat(web): x' 'Refs #12')"
 check "template placeholder" fail "$(issue 'fix: x' 'Closes #<issue>')"
 check "docs without issue"   pass "$(issue 'docs: x' '')"
 
+body() { PR_BODY="$1" status "$here/check-pr-body.sh"; }
+template=$(cat "$here/../../.github/PULL_REQUEST_TEMPLATE.md")
+check "description: template"     fail "$(body "$template")"
+check "description: empty"        fail "$(body $'  \n ')"
+check "description: placeholder"  fail "$(body $'## What\nAdds x.\n\n## Why\nCloses #<issue>')"
+check "description: quotes it"   pass "$(body $'## What\nFails when the text still contains `#<issue>`.\n\n## Why\nCloses #3')"
+check "description: Refs left"    fail "$(body $'## What\nAdds x.\n\n## Why\nRefs #<issue>')"
+check "description: empty What"   fail "$(body $'## What\n<!-- One or two sentences -->\n\n## Why\nCloses #3')"
+check "description: filled in"    pass "$(body $'## What\n<!-- One or two sentences -->\nAdds x.\n\n## Why\nCloses #3')"
+check "description: Dependabot"   pass "$(body 'Bumps the actions group with 1 update.')"
+
 gate() { status "$here/ci-gate.sh" "$@"; }
 check "gate: build passed"       pass "$(gate success java:true:success compose:false:skipped)"
 check "gate: docs only"          pass "$(gate success java:false:skipped compose:false:skipped)"

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help env up down clean ps logs smoke test test-ci verify fmt fmt-check secrets hooks api
+.PHONY: help env up down clean ps logs smoke run test test-ci verify fmt fmt-check secrets hooks api
 
 COMPOSE := docker compose --env-file .env -f deploy/local/docker-compose.yml
 # make up PROFILES=full,obs overrides COMPOSE_PROFILES from .env
@@ -29,6 +29,11 @@ logs: env ## Follow the logs of the local containers
 
 smoke: ## Check that the running local infrastructure works
 	deploy/local/smoke.sh
+
+run: env ## Run one service against make up, e.g. make run SERVICE=booking
+	@test -n "$(SERVICE)" || { echo "Usage: make run SERVICE=booking"; exit 1; }
+	$(MVN) --quiet install -DskipTests -pl services/$(SERVICE)-service -am
+	set -a && . ./.env && set +a && $(MVN) -pl services/$(SERVICE)-service spring-boot:run
 
 test: ## Run the unit tests
 	$(MVN) test

@@ -1,7 +1,7 @@
 name: pr-hygiene
 
-# Checks the title and the linked issue, and sets the area and size labels.
-# Only pr-title is a required check. Title and description are untrusted input:
+# Checks the title, the description and the linked issue, and sets the area and size labels.
+# pr-title and pr-description are required checks. Title and description are untrusted input:
 # they reach the scripts as environment variables, never inside the script text.
 
 on:
@@ -22,6 +22,17 @@ jobs:
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: tools/ci/check-pr-title.sh
+
+  pr-description:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: tools/ci/check-pr-body.sh
 
   linked-issue:
     runs-on: ubuntu-latest

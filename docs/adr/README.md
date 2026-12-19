@@ -7,6 +7,7 @@ An ADR records one decision that is hard to reverse: the context, the options, t
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-microservices-over-modular-monolith.md) | Microservices over a modular monolith | accepted |
+| [0002](0002-exclusion-constraint-over-distributed-locks.md) | Exclusion constraint over distributed locks | accepted |
 
 ## Writing one
 

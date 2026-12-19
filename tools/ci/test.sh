@@ -70,6 +70,8 @@ template=$(cat "$here/../../.github/PULL_REQUEST_TEMPLATE.md")
 check "description: template"     fail "$(body "$template")"
 check "description: empty"        fail "$(body $'  \n ')"
 check "description: placeholder"  fail "$(body $'## What\nAdds x.\n\n## Why\nCloses #<issue>')"
+check "description: quotes it"   pass "$(body $'## What\nFails when the text still contains `#<issue>`.\n\n## Why\nCloses #3')"
+check "description: Refs left"    fail "$(body $'## What\nAdds x.\n\n## Why\nRefs #<issue>')"
 check "description: empty What"   fail "$(body $'## What\n<!-- One or two sentences -->\n\n## Why\nCloses #3')"
 check "description: filled in"    pass "$(body $'## What\n<!-- One or two sentences -->\nAdds x.\n\n## Why\nCloses #3')"
 check "description: Dependabot"   pass "$(body 'Bumps the actions group with 1 update.')"

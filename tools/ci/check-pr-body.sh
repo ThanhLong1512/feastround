@@ -9,7 +9,8 @@ if [ -z "${body//[[:space:]]/}" ]; then
   exit 1
 fi
 
-if grep -qF '#<issue>' <<<"$body"; then
+# The template line "Closes #<issue>" left as it is. Mentioning the placeholder in text is fine.
+if grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):? +#<issue>' <<<"$body"; then
   echo 'The description still contains the placeholder "#<issue>": link the real issue or remove the line.'
   exit 1
 fi

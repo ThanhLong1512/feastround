@@ -94,12 +94,12 @@ What was checked on PostgreSQL 18.7, the version in `deploy/local`:
 
 | Rule | How it is enforced |
 |---|---|
-| Duration by time band | The application computes `during` from the restaurant's time band and day, plus the restaurant's turnover buffer. The constraint only sees the range. |
+| Duration by time band | The application computes `during` from the restaurant's time band and day, plus the time to clear and reset the tables, which grows with the party size (tiers the restaurant configures). The constraint only sees the range. |
 | Combined tables | One row per table, all in one transaction. A conflict on any table rolls back all of them. |
 | Hold expiry | `HELD` rows carry `expires_at`. A job marks expired holds `EXPIRED` every minute. When an insert fails with `23P01`, the service first expires any conflicting `HELD` rows past `expires_at` in the same transaction, then retries, at most 3 times, so a table is never blocked by a hold that has already run out. |
 | Walk-in seated by the host | A `SEATED` row from now until the end of the time band, through the same constraint. A walk-in can never take a table that is booked for later in that range. |
 | Party leaves ("đã về") | The upper bound of `during` is set to now, which frees the rest of the range at once. |
-| Party stays longer | Extending `during` is an update through the same constraint. If the next booking starts, the update fails with `23P01`, and the host is warned before the next party arrives. |
+| Party stays longer | Extending `during` is an update through the same constraint. If the next booking starts, the update fails with `23P01`, and the host is warned 15 minutes before the next party is due. |
 | Walk-in share by weekday, deposit when few tables are left | These are policies for search and pricing, not for correctness. They read the real number of free tables, which the constraint keeps exact. |
 
 The constraint does not depend on the tenant: table ids are UUIDs, unique across all restaurants. Row-level security on `tenant_id` decides who can see the rows (a separate ADR).

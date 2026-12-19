@@ -1,0 +1,243 @@
+openapi: 3.1.1
+info:
+  title: FeastRound common definitions
+  version: 1.0.0
+  description: |
+    Schemas, parameters and responses that every FeastRound API shares.
+    Service specs reference them, for example
+    `$ref: 'common.yaml#/components/responses/NotFound'`.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+paths: {}
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+      example: 0
+    Size:
+      name: size
+      in: query
+      description: Number of items on a page.
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+      example: 20
+    Sort:
+      name: sort
+      in: query
+      description: >-
+        Sort order as `property,asc` or `property,desc`. Repeat the parameter
+        to sort by several properties.
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: '^[a-zA-Z][a-zA-Z0-9]*(,(asc|desc))?$'
+      style: form
+      explode: true
+      example: [startsAt,asc]
+
+  schemas:
+    Problem:
+      type: object
+      description: >-
+        An error as RFC 9457 problem details, with two FeastRound members:
+        `code`, stable for clients to translate and act on, and `traceId`,
+        to find the request in the logs. Clients must not show `title` or
+        `detail` to users: they are English and meant for developers.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+          example: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          format: int32
+          minimum: 400
+          maximum: 599
+          example: 404
+        detail:
+          type: string
+          example: No booking with this id.
+        instance:
+          type: string
+          format: uri-reference
+          example: /api/v1/bookings/018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+        code:
+          type: string
+          pattern: '^FR-[A-Z]+-\d{3}$'
+          example: FR-COMMON-003
+        traceId:
+          type: string
+          description: Present when the request was traced.
+          example: 4bf92f3577b34da6a3ce929d0e0e4736
+        errors:
+          type: array
+          description: The invalid fields, only for validation errors.
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          example: partySize
+        message:
+          type: string
+          example: must be less than or equal to 50
+
+    PageMetadata:
+      type: object
+      description: >-
+        Where a page sits in the whole list. Lists are always paginated, so a
+        client never loads an unbounded list by accident.
+      required: [number, size, totalElements, totalPages]
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 0
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 42
+        totalPages:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 3
+
+    Page:
+      type: object
+      description: >-
+        A page of a list. A service spec narrows `content.items` with
+        `allOf`, for example a page of bookings.
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: {}
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+
+    Money:
+      type: object
+      description: >-
+        An amount of money as an integer in the currency's minor unit, never a
+        floating-point number. VND has no minor unit, so 150000 means
+        150,000 VND; USD has cents, so 1999 means 19.99 USD.
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          example: 150000
+        currency:
+          type: string
+          description: ISO 4217 code.
+          pattern: '^[A-Z]{3}$'
+          example: VND
+
+  responses:
+    BadRequest:
+      description: The request is malformed or a field is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Validation failed
+            status: 400
+            detail: One or more fields are invalid.
+            instance: /api/v1/bookings
+            code: FR-COMMON-001
+            errors:
+              - field: partySize
+                message: must be less than or equal to 50
+    Unauthorized:
+      description: No valid access token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            code: FR-AUTH-001
+    Forbidden:
+      description: The access token does not allow this action.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            code: FR-AUTH-002
+    NotFound:
+      description: The resource does not exist or is not visible to the caller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            instance: /api/v1/bookings/018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+            code: FR-COMMON-003
+    Conflict:
+      description: The request conflicts with the current state, for example a table that was just taken.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: FR-BOOKING-001
+    InternalError:
+      description: An unexpected error. The body never contains internal details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Internal Server Error
+            status: 500
+            detail: An unexpected error occurred. Try again later.
+            code: FR-COMMON-099
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736

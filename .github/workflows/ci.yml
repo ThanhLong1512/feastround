@@ -23,6 +23,7 @@ jobs:
       java: ${{ steps.detect.outputs.java }}
       modules: ${{ steps.detect.outputs.modules }}
       compose: ${{ steps.detect.outputs.compose }}
+      api: ${{ steps.detect.outputs.api }}
     steps:
       # A pull request is checked out as a merge commit: its first parent is the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,7 +40,7 @@ jobs:
             git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD \
               | tools/ci/affected-modules.sh | tee -a "$GITHUB_OUTPUT"
           else
-            printf 'java=true\nmodules=\ncompose=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'java=true\nmodules=\ncompose=true\napi=true\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
   java:
@@ -88,8 +89,29 @@ jobs:
         if: always()
         run: make clean
 
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Two commits: on a pull request the first parent is the base to compare against.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.10
+          install_args: spectral github:oasdiff/oasdiff
+      - name: Lint, test the rules and look for breaking changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: make api BASE="$BASE"
+
   ci-gate:
-    needs: [changes, java, compose]
+    needs: [changes, java, compose, api]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -102,4 +124,5 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           JAVA: java:${{ needs.changes.outputs.java }}:${{ needs.java.result }}
           COMPOSE: compose:${{ needs.changes.outputs.compose }}:${{ needs.compose.result }}
-        run: tools/ci/ci-gate.sh "$CHANGES" "$JAVA" "$COMPOSE"
+          API: api:${{ needs.changes.outputs.api }}:${{ needs.api.result }}
+        run: tools/ci/ci-gate.sh "$CHANGES" "$JAVA" "$COMPOSE" "$API"

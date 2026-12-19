@@ -2,6 +2,28 @@
 
 lockfile_version = 5
 
+[[tools."github:oasdiff/oasdiff"]]
+version = "1.46.0"
+backend = "github:oasdiff/oasdiff"
+specifiers = ["1.46.0"]
+
+[tools."github:oasdiff/oasdiff"."platforms.linux-arm64"]
+checksum = "sha256:10b4eaab5e1f43021a9963b9087710b0603c430cb14b24c5897568cffce275a9"
+checksum_source = "mise-versions"
+url = "https://github.com/oasdiff/oasdiff/releases/download/v1.46.0/oasdiff_1.46.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/oasdiff/oasdiff/releases/assets/892764025"
+
+[tools."github:oasdiff/oasdiff"."platforms.linux-x64"]
+checksum = "sha256:f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9"
+checksum_source = "mise-versions"
+url = "https://github.com/oasdiff/oasdiff/releases/download/v1.46.0/oasdiff_1.46.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/oasdiff/oasdiff/releases/assets/892764023"
+
+[tools."github:oasdiff/oasdiff"."platforms.macos-arm64"]
+checksum = "sha256:a3e21a4d715f4b53ab2cef7cc5c8ec3da5916eefb60c318bf34a829ec0ab05ec"
+url = "https://github.com/oasdiff/oasdiff/releases/download/v1.46.0/oasdiff_1.46.0_darwin_all.tar.gz"
+url_api = "https://api.github.com/repos/oasdiff/oasdiff/releases/assets/892764105"
+
 [[tools.gitleaks]]
 version = "8.30.1"
 backend = "aqua:gitleaks/gitleaks"
@@ -81,3 +103,25 @@ url = "https://archive.apache.org/dist/maven/maven-3/3.10.3/binaries/apache-mave
 [tools.maven."platforms.macos-arm64"]
 checksum = "sha512:7d3df2acfb4fd2a6e0e2bd19509e336484cc7c205e6c26bdba4cf5656a6513ee64d97e8de0350eb484b8e905c9b4b0058b9a14086293fed788599b593a3c16ff"
 url = "https://archive.apache.org/dist/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.tar.gz"
+
+[[tools.spectral]]
+version = "6.17.1"
+backend = "aqua:stoplightio/spectral"
+specifiers = ["6.17.1"]
+
+[tools.spectral."platforms.linux-arm64"]
+checksum = "sha256:730005664bbe95680f6b348790bb04da220e824b6e0a6768d16a1a988a86b31e"
+checksum_source = "mise-versions"
+url = "https://github.com/stoplightio/spectral/releases/download/v6.17.1/spectral-linux-arm64"
+url_api = "https://api.github.com/repos/stoplightio/spectral/releases/assets/716458713"
+
+[tools.spectral."platforms.linux-x64"]
+checksum = "sha256:0196c72234478e4e23df28b662afa7c9f80a47cfd31dc697e674151ad060bb35"
+checksum_source = "mise-versions"
+url = "https://github.com/stoplightio/spectral/releases/download/v6.17.1/spectral-linux-x64"
+url_api = "https://api.github.com/repos/stoplightio/spectral/releases/assets/716458952"
+
+[tools.spectral."platforms.macos-arm64"]
+checksum = "sha256:ac0814fa86af3b57bb802f2290bb74e558b9522b9928ef16ac26c0d01ae6f9c5"
+url = "https://github.com/stoplightio/spectral/releases/download/v6.17.1/spectral-macos-arm64"
+url_api = "https://api.github.com/repos/stoplightio/spectral/releases/assets/716458719"

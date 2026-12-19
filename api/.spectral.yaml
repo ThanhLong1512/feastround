@@ -1,0 +1,138 @@
+# API style rules. Run them with: make api
+# Every rule starting with fr- is ours; api/README.md explains why each one exists.
+# Warnings fail the build too, so a rule that is only advice must be turned off, not ignored.
+extends: [[spectral:oas, recommended]]
+functionsDir: functions
+functions: [paginated]
+
+rules:
+  # Generated clients name their methods after operationId.
+  operation-operationId: error
+  operation-operationId-unique: error
+  # A personal project has no support contact to publish.
+  info-contact: off
+
+  fr-paths-versioned:
+    description: Paths start with the API version, as the gateway routes them.
+    message: "{{property}} must start with /api/v<number>/"
+    severity: error
+    given: $.paths
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: '^/api/v[0-9]+/'
+
+  fr-paths-kebab-case:
+    description: Path segments are lowercase kebab-case and path parameters are camelCase.
+    message: "{{property}} must use kebab-case segments and {camelCase} parameters"
+    severity: error
+    given: $.paths
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: '^(/([a-z0-9]+(-[a-z0-9]+)*|\{[a-z][a-zA-Z0-9]*\}))+$'
+
+  fr-paths-plural-collections:
+    description: A segment followed by an id names a collection, so it is plural.
+    message: "{{property}}: a segment before an {id} must be plural, as in /bookings/{bookingId}"
+    severity: error
+    given: $.paths
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        notMatch: '/[a-z0-9-]*[^s/]/\{'
+
+  fr-errors-problem-json:
+    description: Errors are RFC 9457 problem details and nothing else.
+    message: "{{path}}: a 4xx or 5xx response must have only application/problem+json content"
+    severity: error
+    given: $.paths[*][*].responses[?(@property.match(/^[45]/))]
+    then:
+      field: content
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [application/problem+json]
+          additionalProperties: false
+          properties:
+            application/problem+json: {}
+
+  fr-errors-problem-schema:
+    description: Error bodies use the shared Problem schema, so clients can rely on code.
+    message: "{{path}}: use common.yaml#/components/schemas/Problem"
+    severity: error
+    given: $.paths[*][*].responses[?(@property.match(/^[45]/))].content.application/problem+json.schema
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [properties]
+          properties:
+            properties:
+              type: object
+              required: [type, title, status, code]
+
+  fr-lists-not-bare-arrays:
+    description: A list is returned as a Page, never as a bare array that cannot grow a field or a page.
+    message: "{{path}}: return common.yaml#/components/schemas/Page instead of an array"
+    severity: error
+    given: $.paths[*][*].responses[*].content[*].schema
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          not:
+            type: object
+            required: [type]
+            properties:
+              type:
+                anyOf:
+                  - const: array
+                  - type: array
+                    contains:
+                      const: array
+
+  fr-pages-take-page-and-size:
+    description: An operation that returns a Page accepts the shared page and size parameters.
+    severity: error
+    given: $.paths[*]
+    then:
+      function: paginated
+
+  fr-bodies-have-examples:
+    description: Every request and response body has an example, for the docs and for contract tests.
+    message: "{{path}}: add example or examples"
+    severity: error
+    given:
+      - $.paths[*][*].requestBody.content[*]
+      - $.paths[*][*].responses[*].content[*]
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          anyOf:
+            - required: [example]
+            - required: [examples]
+
+  fr-money-is-not-float:
+    description: Money is an integer in the minor unit (the Money schema), never a floating-point number.
+    message: "{{path}}: use common.yaml#/components/schemas/Money"
+    severity: error
+    given: $..properties[?(@property.match(/(amount|price|deposit|fee|total)$/i))]
+    then:
+      field: type
+      function: pattern
+      functionOptions:
+        notMatch: '^number$'
+
+overrides:
+  # Definitions shared by every spec: nothing in the file itself uses them.
+  - files: [openapi/common.yaml]
+    rules:
+      oas3-unused-component: off
+      oas3-api-servers: off

@@ -8,6 +8,9 @@ pre-commit:
     - name: format
       glob: ["*.java", "**/*.java", "pom.xml", "**/pom.xml"]
       run: make fmt-check
+    - name: api
+      glob: ["api/**/*"]
+      run: tools/ci/check-api.sh
 
 commit-msg:
   jobs:

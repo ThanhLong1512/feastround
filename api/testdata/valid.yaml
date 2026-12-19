@@ -1,0 +1,113 @@
+openapi: 3.1.1
+info:
+  title: Rule test - a valid spec
+  version: 1.0.0
+  description: Passes every rule. The tests in tools/ci/test-api.sh change one thing at a time.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: bookings
+    description: Table bookings.
+paths:
+  /api/v1/bookings:
+    get:
+      operationId: listBookings
+      summary: List bookings
+      description: Bookings of the caller, newest first.
+      tags: [bookings]
+      parameters:
+        - $ref: '../openapi/common.yaml#/components/parameters/Page'
+        - $ref: '../openapi/common.yaml#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of bookings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingPage'
+              example:
+                content:
+                  - id: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+                    partySize: 6
+                    deposit: {amount: 200000, currency: VND}
+                page: {number: 0, size: 20, totalElements: 1, totalPages: 1}
+        '401':
+          $ref: '../openapi/common.yaml#/components/responses/Unauthorized'
+    post:
+      operationId: createBooking
+      summary: Book a table
+      description: Holds a table until the deposit is paid.
+      tags: [bookings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBooking'
+            example: {partySize: 6}
+      responses:
+        '201':
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                id: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+                partySize: 6
+                deposit: {amount: 200000, currency: VND}
+        '400':
+          $ref: '../openapi/common.yaml#/components/responses/BadRequest'
+        '409':
+          $ref: '../openapi/common.yaml#/components/responses/Conflict'
+  /api/v1/bookings/{bookingId}:
+    get:
+      operationId: getBooking
+      summary: Get a booking
+      description: One booking of the caller.
+      tags: [bookings]
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+              example:
+                id: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+                partySize: 6
+                deposit: {amount: 200000, currency: VND}
+        '404':
+          $ref: '../openapi/common.yaml#/components/responses/NotFound'
+components:
+  schemas:
+    NewBooking:
+      type: object
+      required: [partySize]
+      properties:
+        partySize: {type: integer, minimum: 1, maximum: 50}
+    Booking:
+      type: object
+      required: [id, partySize]
+      properties:
+        id: {type: string, format: uuid}
+        partySize: {type: integer}
+        deposit:
+          $ref: '../openapi/common.yaml#/components/schemas/Money'
+    BookingPage:
+      allOf:
+        - $ref: '../openapi/common.yaml#/components/schemas/Page'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/Booking'

@@ -3,12 +3,14 @@
 #   java=true|false   whether the Java job runs
 #   modules=a,b       affected Maven modules; empty means all of them
 #   compose=true|false whether the local infrastructure is started and checked
+#   api=true|false     whether the OpenAPI specs are linted and checked for breaking changes
 # A path that no rule knows leads to a full build, so nothing is skipped by accident.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 full=false
 compose=false
+api=false
 modules=""
 
 # Prints the closest parent directory with a pom.xml, not counting the root.
@@ -30,7 +32,11 @@ while IFS= read -r file; do
     # Every module depends on these, and Maven does not track BOM imports.
     platform/platform-bom/* | platform/platform-parent/*) full=true; continue ;;
     # CI itself: prove that everything still works.
-    .github/workflows/ci.yml | tools/ci/* | Makefile) full=true; compose=true; continue ;;
+    .github/workflows/ci.yml | tools/ci/* | Makefile) full=true; compose=true; api=true; continue ;;
+    # Tool versions: the Java build and the API checks use them.
+    mise.toml | mise.lock) full=true; api=true; continue ;;
+    # API contracts and their rules.
+    api/*) api=true; continue ;;
     # Local infrastructure only.
     deploy/local/* | .env.example) compose=true; continue ;;
     # No effect on the Java build.
@@ -56,3 +62,4 @@ else
   echo "modules="
 fi
 echo "compose=$compose"
+echo "api=$api"

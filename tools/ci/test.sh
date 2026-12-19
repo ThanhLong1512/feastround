@@ -23,19 +23,22 @@ mkdir -p platform/platform-bom services/a/src services/b
 touch pom.xml platform/platform-bom/pom.xml services/a/pom.xml services/b/pom.xml
 affected() { printf '%s\n' "$@" | "$here/affected-modules.sh" | paste -sd' ' -; }
 
-check "docs only"            "java=false modules= compose=false"                     "$(affected README.md docs/a/b.md docs/pic.png)"
-check "no files"             "java=false modules= compose=false"                     "$(affected "")"
-check "one module"           "java=true modules=services/a compose=false"            "$(affected services/a/src/X.java README.md)"
-check "two modules"          "java=true modules=services/a,services/b compose=false" "$(affected services/b/x services/a/src/X.java services/a/pom.xml)"
-check "docs inside a module" "java=false modules= compose=false"                     "$(affected services/a/README.md)"
-check "root pom"             "java=true modules= compose=false"                      "$(affected pom.xml services/a/pom.xml)"
-check "platform BOM"         "java=true modules= compose=false"                      "$(affected platform/platform-bom/pom.xml)"
-check "CI workflow"          "java=true modules= compose=true"                      "$(affected .github/workflows/ci.yml)"
-check "unknown path"         "java=true modules= compose=false"                      "$(affected something/new.txt)"
-check "local infra"          "java=false modules= compose=true"        "$(affected deploy/local/docker-compose.yml docs/x.md)"
-check "env template"         "java=false modules= compose=true"        "$(affected .env.example)"
-check "Makefile"             "java=true modules= compose=true"         "$(affected Makefile)"
-check "removed module"       "java=true modules= compose=false"                      "$(affected services/gone/src/X.java)"
+check "docs only"            "java=false modules= compose=false api=false"                     "$(affected README.md docs/a/b.md docs/pic.png)"
+check "no files"             "java=false modules= compose=false api=false"                     "$(affected "")"
+check "one module"           "java=true modules=services/a compose=false api=false"            "$(affected services/a/src/X.java README.md)"
+check "two modules"          "java=true modules=services/a,services/b compose=false api=false" "$(affected services/b/x services/a/src/X.java services/a/pom.xml)"
+check "docs inside a module" "java=false modules= compose=false api=false"                     "$(affected services/a/README.md)"
+check "root pom"             "java=true modules= compose=false api=false"                      "$(affected pom.xml services/a/pom.xml)"
+check "platform BOM"         "java=true modules= compose=false api=false"                      "$(affected platform/platform-bom/pom.xml)"
+check "CI workflow"          "java=true modules= compose=true api=true"                      "$(affected .github/workflows/ci.yml)"
+check "unknown path"         "java=true modules= compose=false api=false"                      "$(affected something/new.txt)"
+check "local infra"          "java=false modules= compose=true api=false"        "$(affected deploy/local/docker-compose.yml docs/x.md)"
+check "env template"         "java=false modules= compose=true api=false"        "$(affected .env.example)"
+check "Makefile"             "java=true modules= compose=true api=true"         "$(affected Makefile)"
+check "removed module"       "java=true modules= compose=false api=false"                      "$(affected services/gone/src/X.java)"
+check "API spec"             "java=false modules= compose=false api=true"         "$(affected api/openapi/booking.yaml docs/x.md)"
+check "API rule"             "java=false modules= compose=false api=true"         "$(affected api/functions/paginated.js)"
+check "tool versions"        "java=true modules= compose=false api=true"          "$(affected mise.toml mise.lock)"
 
 title() { PR_TITLE="$1" status "$here/check-pr-title.sh"; }
 check "title with scope"     pass "$(title 'feat(booking): hold a table for ten minutes')"
@@ -74,6 +77,8 @@ check "gate: infra failed"       fail "$(gate success java:false:skipped compose
 check "gate: build cancelled"    fail "$(gate success java:true:cancelled)"
 check "gate: wrongly skipped"    fail "$(gate success java:true:skipped)"
 check "gate: detection failed"   fail "$(gate failure java::skipped)"
+check "gate: API passed"         pass "$(gate success java:false:skipped compose:false:skipped api:true:success)"
+check "gate: API failed"         fail "$(gate success java:false:skipped compose:false:skipped api:true:failure)"
 
 commit() { git add -A && git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm x; }
 echo "*.lock linguist-generated=true" > .gitattributes

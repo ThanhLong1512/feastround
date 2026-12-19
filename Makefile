@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help env up down clean ps logs smoke test test-ci verify fmt fmt-check secrets hooks
+.PHONY: help env up down clean ps logs smoke test test-ci verify fmt fmt-check secrets hooks api
 
 COMPOSE := docker compose --env-file .env -f deploy/local/docker-compose.yml
 # make up PROFILES=full,obs overrides COMPOSE_PROFILES from .env
@@ -47,6 +47,10 @@ fmt-check: ## Check formatting without changing files
 
 hooks: ## Install the git hooks (secrets, formatting, commit message)
 	lefthook install
+
+api: ## Lint the OpenAPI specs and test the rules (BASE=origin/main also checks breaking changes)
+	tools/ci/test-api.sh
+	tools/ci/check-api.sh $(BASE)
 
 secrets: ## Scan the working tree for secrets
 	gitleaks dir . --redact --no-banner

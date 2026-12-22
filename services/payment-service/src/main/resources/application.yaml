@@ -1,0 +1,20 @@
+# Local development values. Other environments override them through environment variables.
+# Health, info and Prometheus endpoints come from platform-starter.
+spring:
+  application:
+    name: payment-service
+  datasource:
+    # The service runs as payment_app: rows only, no DDL, no BYPASSRLS.
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/payment
+    username: payment_app
+    password: ${PAYMENT_DB_APP_PASSWORD}
+  flyway:
+    # Migrations run as payment_migrator, which owns the schema.
+    user: payment_migrator
+    password: ${PAYMENT_DB_MIGRATOR_PASSWORD}
+    schemas: payment
+    default-schema: payment
+    create-schemas: false
+
+server:
+  port: 8083

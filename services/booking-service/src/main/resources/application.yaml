@@ -1,4 +1,5 @@
 # Local development values. Other environments override them through environment variables.
+# Health, info and Prometheus endpoints come from platform-starter.
 spring:
   application:
     name: booking-service
@@ -17,16 +18,3 @@ spring:
 
 server:
   port: 8081
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health, info
-  endpoint:
-    health:
-      probes:
-        enabled: true
-  info:
-    java:
-      enabled: true

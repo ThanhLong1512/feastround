@@ -16,7 +16,12 @@
     <module>platform/platform-parent</module>
     <module>platform/platform-starter</module>
     <module>platform/platform-test</module>
+    <module>platform/service-parent</module>
     <module>services/booking-service</module>
+    <module>services/restaurant-service</module>
+    <module>services/payment-service</module>
+    <module>services/floor-service</module>
+    <module>services/notification-service</module>
   </modules>
 
   <properties>

@@ -98,7 +98,9 @@ dependency-reduced-pom.xml
 node_modules/
 .pnpm-store/
 .next/
-out/
+# Next.js static export, at the root of each app only: Java has adapter/out packages
+apps/*/out/
+packages/*/out/
 .turbo/
 .vercel/
 coverage/

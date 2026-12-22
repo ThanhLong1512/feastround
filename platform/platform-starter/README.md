@@ -31,6 +31,18 @@ Console logs use the Elastic Common Schema (ECS), with `service.name` from `spri
 
 **Never log personal data:** names, phone numbers, email addresses, payment details, tokens or full request bodies. Log ids instead (reservation id, restaurant id). The detail of a `FeastRoundException` is sent to the client, so the same rule applies to it.
 
+## Operations: health, info and metrics
+
+A service with `spring-boot-starter-actuator` gets, without any configuration:
+
+| Endpoint | What it gives |
+|---|---|
+| `/actuator/health/liveness`, `/actuator/health/readiness` | The probes Kubernetes uses |
+| `/actuator/info` | `build.version` and `git.commit.id`: which code the running process is |
+| `/actuator/prometheus` | Every metric, tagged with `application=<spring.application.name>` |
+
+The version and the commit come from the build: `platform/service-parent` runs `build-info` and `git-commit-id-maven-plugin`. A service can override any default in its `application.yaml`.
+
 ## JSON
 
 - Dates, times and durations are ISO-8601 strings: `"2027-01-15T12:30:00Z"`, `"19:00:00"`, `"PT1H30M"`.

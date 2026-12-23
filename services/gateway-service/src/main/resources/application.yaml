@@ -1,0 +1,38 @@
+# Local development values. Other environments override them through environment variables.
+# Health, info and Prometheus endpoints come from platform-starter.
+spring:
+  application:
+    name: gateway-service
+  threads:
+    virtual:
+      enabled: true
+  http:
+    clients:
+      # Calls to the services. A service that does not answer in time gets 504, one that is down 503.
+      connect-timeout: 2s
+      read-timeout: 10s
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          # One route per resource, to the service that owns it. Paths are passed on unchanged.
+          routes:
+            - id: booking
+              uri: ${BOOKING_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/bookings/**
+            - id: restaurant
+              uri: ${RESTAURANT_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/restaurants/**,/api/v1/branches/**,/api/v1/menus/**
+            - id: payment
+              uri: ${PAYMENT_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/deposits/**,/api/v1/payments/**
+            - id: floor
+              uri: ${FLOOR_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/floor/**
+
+server:
+  port: 8080

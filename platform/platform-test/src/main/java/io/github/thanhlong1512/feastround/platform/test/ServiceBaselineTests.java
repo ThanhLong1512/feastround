@@ -5,16 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
  * What every service must prove before it gets any feature code: it starts against PostgreSQL set up exactly like
- * local development, runs with least-privilege database roles, and exposes the operational endpoints.
+ * local development, runs with least-privilege database roles, and passes the {@link OperationsBaselineTests}.
  *
  * <p>A service extends this class once and points it at its own database:
  *
@@ -32,22 +28,14 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * }
  * }</pre>
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@AutoConfigureMetrics
-public abstract class ServiceBaselineTests {
-
-    private final String service;
+public abstract class ServiceBaselineTests extends OperationsBaselineTests {
 
     @Autowired
     protected JdbcClient jdbc;
 
-    @Autowired
-    protected MockMvcTester mvc;
-
     /** @param service the short name: {@code booking} for booking-service, its database and its schema. */
     protected ServiceBaselineTests(String service) {
-        this.service = service;
+        super(service);
     }
 
     @Test
@@ -79,33 +67,5 @@ public abstract class ServiceBaselineTests {
                 .isInstanceOf(DataAccessException.class)
                 .rootCause()
                 .hasMessageContaining("permission denied for schema " + service);
-    }
-
-    @Test
-    void livenessAndReadinessAreUp() {
-        for (String probe : new String[] {"liveness", "readiness"}) {
-            assertThat(mvc.get().uri("/actuator/health/" + probe))
-                    .hasStatusOk()
-                    .bodyJson()
-                    .extractingPath("$.status")
-                    .isEqualTo("UP");
-        }
-    }
-
-    @Test
-    void infoTellsTheVersionAndTheCommit() {
-        var info = assertThat(mvc.get().uri("/actuator/info")).hasStatusOk().bodyJson();
-
-        info.extractingPath("$.build.artifact").isEqualTo(service + "-service");
-        info.extractingPath("$.build.version").asString().isNotBlank();
-        info.extractingPath("$.git.commit.id").asString().matches("[0-9a-f]{7,40}");
-    }
-
-    @Test
-    void prometheusMetricsAreTaggedWithTheApplication() {
-        assertThat(mvc.get().uri("/actuator/prometheus"))
-                .hasStatusOk()
-                .bodyText()
-                .contains("jvm_threads_live_threads{application=\"" + service + "-service\"");
     }
 }

@@ -29,7 +29,7 @@
       <groupId>org.springframework</groupId>
       <artifactId>spring-test</artifactId>
     </dependency>
-    <!-- ServiceBaselineTests: a whole service in a test, with MockMvc, JDBC and metrics -->
+    <!-- OperationsBaselineTests and ServiceBaselineTests: a whole service in a test, with MockMvc, JDBC and metrics -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>

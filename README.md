@@ -8,17 +8,19 @@ A platform for restaurants and pubs in Vietnam: table reservations with deposits
 
 | Service | Port | Owns |
 |---|---|---|
+| [gateway](services/gateway-service) | 8080 | The single entry point: sends each API path to the service that owns it |
 | [booking](services/booking-service) | 8081 | Reservations and table allocation |
 | [restaurant](services/restaurant-service) | 8082 | Restaurants, branches, areas, tables, time bands, deposit rules, menus |
 | [payment](services/payment-service) | 8083 | Deposits and refunds through each restaurant's own VNPay merchant |
 | [floor](services/floor-service) | 8084 | The room during service: tables occupied and free |
 | [notification](services/notification-service) | 8085 | E-mails and other messages, sent once per event |
 
-Each service has its own database and two roles: one that runs migrations and one that the service uses, without `BYPASSRLS`. Every service exposes `/actuator/health`, `/actuator/info` (version and commit) and `/actuator/prometheus`.
+Each service behind the gateway has its own database and two roles: one that runs migrations and one that the service uses, without `BYPASSRLS`. Every service exposes `/actuator/health`, `/actuator/info` (version and commit) and `/actuator/prometheus`.
 
 ```
 make up                       # PostgreSQL, Kafka, Valkey, Mailpit
 make run SERVICE=restaurant   # one service, against make up
+make run SERVICE=gateway      # http://localhost:8080/api/v1/... reaches the services that run
 make help                     # every command
 ```
 

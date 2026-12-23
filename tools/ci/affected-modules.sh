@@ -44,6 +44,8 @@ while IFS= read -r file; do
     # No effect on the Java build.
     *.md | docs/* | .github/* | .vscode/* | tools/backlog/* | tools/dev/*) continue ;;
     LICENSE | .gitignore | .dockerignore) continue ;;
+    # release-please reads these on main; a release pull request also changes every pom.xml, which builds everything.
+    release-please-config.json | .release-please-manifest.json) continue ;;
   esac
   module=$(module_of "$file")
   if [ -z "$module" ]; then

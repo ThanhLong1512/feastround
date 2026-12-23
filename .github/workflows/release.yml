@@ -1,0 +1,41 @@
+name: release
+
+# After every merge to main, release-please keeps one release pull request up to date: the next version, worked out
+# from the Conventional Commit titles since the last release, and the changelog. Merging that pull request tags the
+# release and publishes it on GitHub. See docs/process/releasing.md.
+#
+# It acts as the feastround-release GitHub App, not with GITHUB_TOKEN: GitHub runs no workflows for pull requests
+# opened with GITHUB_TOKEN, so the required checks would never run on the release pull request. The app has no
+# bypass of the rulesets; its pull request goes through CI and is merged by a person like any other.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The app's key is a secret of this environment, which only main may use.
+    environment: release
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Only what release-please needs, whatever else the app may be granted later.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

@@ -34,6 +34,6 @@ request could never be merged. The app:
 - gets a token that lasts one hour, created at the start of each run;
 - has no bypass of the `main` or `release-tags` rulesets: its pull request passes CI and a person merges it.
 
-Its client ID (`RELEASE_APP_CLIENT_ID`, a variable) and private key (`RELEASE_APP_PRIVATE_KEY`, a secret) live in
+Its client ID (`RELEASE_APP_CLIENT_ID`) and private key (`RELEASE_APP_PRIVATE_KEY`) are secrets of
 the `release` environment, which only `main` may use. To rotate the key, generate a new one on the app's page,
 replace the secret, then delete the old key there.

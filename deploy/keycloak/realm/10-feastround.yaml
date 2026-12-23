@@ -1,0 +1,189 @@
+# The feastround realm, applied by keycloak-config-cli on every start (local and cluster).
+# Values written as $(env:NAME) come from the environment; secrets never live in this file.
+# Anything changed by hand in the Keycloak console is overwritten or removed on the next import.
+realm: feastround
+enabled: true
+displayName: FeastRound
+
+# ─── Sign-up and sign-in ─────────────────────────────────────────────────
+# Diners may create an account (optional: a booking also works without one).
+# Staff accounts are created by a manager, never by sign-up.
+registrationAllowed: true
+registrationEmailAsUsername: true
+loginWithEmailAllowed: true
+duplicateEmailsAllowed: false
+verifyEmail: true
+resetPasswordAllowed: true
+rememberMe: false
+passwordPolicy: "length(10) and notEmail and notUsername and maxLength(128)"
+bruteForceProtected: true
+failureFactor: 10
+waitIncrementSeconds: 60
+maxFailureWaitSeconds: 900
+
+# ─── Tokens and sessions ─────────────────────────────────────────────────
+accessTokenLifespan: 300            # 5 minutes: services trust a token only briefly
+ssoSessionIdleTimeout: 1800         # 30 minutes without activity
+ssoSessionMaxLifespan: 36000        # 10 hours: one shift at the counter
+revokeRefreshToken: true            # every refresh token can be used once
+refreshTokenMaxReuse: 0
+
+# ─── Languages ───────────────────────────────────────────────────────────
+internationalizationEnabled: true
+supportedLocales: [vi, en]
+defaultLocale: vi
+
+# ─── E-mail (Mailpit locally, a real provider in the cluster) ────────────
+smtpServer:
+  host: $(env:KC_SMTP_HOST)
+  port: $(env:KC_SMTP_PORT)
+  from: $(env:KC_SMTP_FROM)
+  fromDisplayName: FeastRound
+
+# ─── Roles ───────────────────────────────────────────────────────────────
+roles:
+  realm:
+    - name: diner
+      description: Books tables and pays deposits. Every new account gets it.
+    - name: host
+      description: Works the counter of one restaurant (branch); marks tables occupied and free.
+    - name: manager
+      description: Manages every restaurant of one tenant (owner or chain).
+    - name: platform-admin
+      description: Operates FeastRound itself. Never a member of a tenant.
+    # Every user gets this role, and through it diner. (keycloak-config-cli ignores the
+    # defaultRole key, so the composite is declared here like any other role.)
+    - name: default-roles-feastround
+      description: Roles every user has
+      composite: true
+      composites:
+        realm: [offline_access, uma_authorization, diner]
+        client:
+          account: [view-profile, manage-account]
+# ─── User attributes ─────────────────────────────────────────────────────
+# Which tenant and which restaurant a member of staff belongs to. Only an administrator can
+# set them, so a user can never move themselves into another tenant. Keycloak keeps the user
+# profile as a component holding JSON (keycloak-config-cli ignores a userProfile key), so it
+# is written the way Keycloak exports it. Readable form of the two FeastRound attributes:
+#   tenant_id      a lower-case UUID, view/edit: admin only
+#   restaurant_id  a lower-case UUID, view/edit: admin only
+components:
+  org.keycloak.userprofile.UserProfileProvider:
+    - providerId: declarative-user-profile
+      subComponents: {}
+      config:
+        kc.user.profile.config:
+          - '{"unmanagedAttributePolicy":"ADMIN_VIEW","attributes":[{"name":"username","displayName":"${username}","validations":{"length":{"min":3,"max":255},"username-prohibited-characters":{},"up-username-not-idn-homograph":{}},"permissions":{"view":["admin","user"],"edit":["admin","user"]},"multivalued":false},{"name":"email","displayName":"${email}","validations":{"email":{},"length":{"max":255}},"required":{"roles":["user"]},"permissions":{"view":["admin","user"],"edit":["admin","user"]},"multivalued":false},{"name":"firstName","displayName":"${firstName}","validations":{"length":{"max":255},"person-name-prohibited-characters":{}},"permissions":{"view":["admin","user"],"edit":["admin","user"]},"multivalued":false},{"name":"lastName","displayName":"${lastName}","validations":{"length":{"max":255},"person-name-prohibited-characters":{}},"permissions":{"view":["admin","user"],"edit":["admin","user"]},"multivalued":false},{"name":"tenant_id","displayName":"Tenant","validations":{"pattern":{"pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$","error-message":"Must be a lower-case UUID"}},"permissions":{"view":["admin"],"edit":["admin"]},"multivalued":false},{"name":"restaurant_id","displayName":"Restaurant (branch)","validations":{"pattern":{"pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$","error-message":"Must be a lower-case UUID"}},"permissions":{"view":["admin"],"edit":["admin"]},"multivalued":false}],"groups":[{"name":"user-metadata","displayHeader":"User metadata","displayDescription":"Attributes, which refer to user metadata"}]}'
+
+# ─── What every token carries ────────────────────────────────────────────
+# The feastround scope adds tenant_id, restaurant_id and the gateway audience to access
+# tokens only; ID tokens stay small. Services read tenant data from these claims and
+# never from a request header.
+clientScopes:
+  - name: feastround
+    description: Tenant claims and the gateway audience
+    protocol: openid-connect
+    attributes:
+      include.in.token.scope: "false"
+      display.on.consent.screen: "false"
+    protocolMappers:
+      - name: tenant_id
+        protocol: openid-connect
+        protocolMapper: oidc-usermodel-attribute-mapper
+        config:
+          user.attribute: tenant_id
+          claim.name: tenant_id
+          jsonType.label: String
+          access.token.claim: "true"
+          id.token.claim: "false"
+          userinfo.token.claim: "false"
+          introspection.token.claim: "true"
+      - name: restaurant_id
+        protocol: openid-connect
+        protocolMapper: oidc-usermodel-attribute-mapper
+        config:
+          user.attribute: restaurant_id
+          claim.name: restaurant_id
+          jsonType.label: String
+          access.token.claim: "true"
+          id.token.claim: "false"
+          userinfo.token.claim: "false"
+          introspection.token.claim: "true"
+      - name: gateway-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.client.audience: gateway
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"
+defaultDefaultClientScopes: [acr, basic, email, profile, roles, web-origins, feastround]
+
+# ─── Clients ─────────────────────────────────────────────────────────────
+clients:
+  # The Next.js backend-for-frontend: the only client a browser signs in through.
+  - clientId: web-bff
+    name: FeastRound web
+    enabled: true
+    publicClient: false
+    clientAuthenticatorType: client-secret
+    secret: $(env:KC_WEB_BFF_CLIENT_SECRET)
+    standardFlowEnabled: true
+    directAccessGrantsEnabled: false
+    implicitFlowEnabled: false
+    serviceAccountsEnabled: false
+    redirectUris: ["$(env:WEB_BASE_URL)/*"]
+    webOrigins: ["$(env:WEB_BASE_URL)"]
+    attributes:
+      pkce.code.challenge.method: S256
+      post.logout.redirect.uris: "$(env:WEB_BASE_URL)/*"
+    defaultClientScopes: [acr, basic, email, profile, roles, web-origins, feastround]
+
+  # The gateway signs nobody in; it exists so that tokens can name it as their audience.
+  - clientId: gateway
+    name: FeastRound gateway
+    enabled: true
+    publicClient: false
+    secret: $(env:KC_GATEWAY_CLIENT_SECRET)
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    implicitFlowEnabled: false
+    serviceAccountsEnabled: false
+
+  # One identity per service, for service-to-service calls (client credentials).
+  # No roles yet: each gets only what the first call that needs it requires.
+  - clientId: booking-service
+    enabled: true
+    publicClient: false
+    secret: $(env:KC_BOOKING_SERVICE_CLIENT_SECRET)
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+  - clientId: restaurant-service
+    enabled: true
+    publicClient: false
+    secret: $(env:KC_RESTAURANT_SERVICE_CLIENT_SECRET)
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+  - clientId: payment-service
+    enabled: true
+    publicClient: false
+    secret: $(env:KC_PAYMENT_SERVICE_CLIENT_SECRET)
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+  - clientId: floor-service
+    enabled: true
+    publicClient: false
+    secret: $(env:KC_FLOOR_SERVICE_CLIENT_SECRET)
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true
+  - clientId: notification-service
+    enabled: true
+    publicClient: false
+    secret: $(env:KC_NOTIFICATION_SERVICE_CLIENT_SECRET)
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: true

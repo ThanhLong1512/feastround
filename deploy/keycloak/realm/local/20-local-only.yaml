@@ -1,0 +1,69 @@
+# LOCAL ONLY. Never imported in a cluster: the cluster mounts deploy/keycloak/realm/ without
+# this folder. It adds a command-line client and demo users to the feastround realm.
+realm: feastround
+
+clients:
+  # Password grant for scripts and Bruno: make token AS=host.q1
+  # The password grant is deprecated in OAuth 2.1, which is why it exists here only.
+  - clientId: dev-cli
+    name: Local command line (dev only)
+    enabled: true
+    publicClient: true
+    standardFlowEnabled: false
+    directAccessGrantsEnabled: true
+    implicitFlowEnabled: false
+    serviceAccountsEnabled: false
+    defaultClientScopes: [acr, basic, email, profile, roles, web-origins, feastround]
+
+# One tenant ("Quán Nhậu Demo") with two restaurants. Fixed ids, so that seed data in the
+# services can refer to them. All demo users share DEMO_USER_PASSWORD from .env.
+users:
+  - username: diner@demo.local
+    email: diner@demo.local
+    firstName: Demo
+    lastName: Diner
+    enabled: true
+    emailVerified: true
+    realmRoles: [default-roles-feastround]
+    credentials:
+      - type: password
+        value: $(env:DEMO_USER_PASSWORD)
+        temporary: false
+  - username: host.q1@demo.local
+    email: host.q1@demo.local
+    firstName: Demo
+    lastName: Host Q1
+    enabled: true
+    emailVerified: true
+    realmRoles: [default-roles-feastround, host]
+    attributes:
+      tenant_id: ["01940000-0000-7000-8000-000000000001"]
+      restaurant_id: ["01940000-0000-7000-8000-000000000101"]
+    credentials:
+      - type: password
+        value: $(env:DEMO_USER_PASSWORD)
+        temporary: false
+  - username: manager@demo.local
+    email: manager@demo.local
+    firstName: Demo
+    lastName: Manager
+    enabled: true
+    emailVerified: true
+    realmRoles: [default-roles-feastround, manager]
+    attributes:
+      tenant_id: ["01940000-0000-7000-8000-000000000001"]
+    credentials:
+      - type: password
+        value: $(env:DEMO_USER_PASSWORD)
+        temporary: false
+  - username: admin@demo.local
+    email: admin@demo.local
+    firstName: Demo
+    lastName: Platform Admin
+    enabled: true
+    emailVerified: true
+    realmRoles: [default-roles-feastround, platform-admin]
+    credentials:
+      - type: password
+        value: $(env:DEMO_USER_PASSWORD)
+        temporary: false

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help env up down clean ps logs smoke run test test-ci verify fmt fmt-check secrets hooks api
+.PHONY: help env up down clean ps logs smoke run test test-ci verify fmt fmt-check secrets hooks api token
 
 COMPOSE := docker compose --env-file .env -f deploy/local/docker-compose.yml
 # make up PROFILES=full,obs overrides COMPOSE_PROFILES from .env
@@ -14,6 +14,10 @@ env: ## Create .env from .env.example if it does not exist
 
 up: env ## Start the local infrastructure and wait until it is healthy
 	$(if $(PROFILES),COMPOSE_PROFILES=$(PROFILES)) $(COMPOSE) up -d --wait
+	@# --wait does not wait for one-shot jobs: wait for the Keycloak imports when they are part of it
+	@jobs=$$($(if $(PROFILES),COMPOSE_PROFILES=$(PROFILES)) $(COMPOSE) config --services | grep -x 'keycloak-config\|keycloak-config-local' || true); \
+	  if [ -n "$$jobs" ]; then echo "Waiting for the Keycloak realm import..."; \
+	  $(if $(PROFILES),COMPOSE_PROFILES=$(PROFILES)) $(COMPOSE) wait $$jobs >/dev/null || { echo "The Keycloak realm import failed: make logs"; exit 1; }; fi
 
 down: env ## Stop the local infrastructure, keep the data
 	$(COMPOSE) --profile '*' down
@@ -26,6 +30,9 @@ ps: env ## Show the local containers
 
 logs: env ## Follow the logs of the local containers
 	$(COMPOSE) --profile '*' logs -f
+
+token: ## Print an access token of a demo user: make token AS=host.q1 (CLAIMS=1 decodes it)
+	@tools/dev/token.sh $(or $(AS),$(error Usage: make token AS=diner|host.q1|manager|admin)) $(if $(CLAIMS),--claims)
 
 smoke: ## Check that the running local infrastructure works
 	deploy/local/smoke.sh

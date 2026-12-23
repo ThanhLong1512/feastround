@@ -13,7 +13,7 @@
 
   <artifactId>platform-starter</artifactId>
   <name>FeastRound Platform Starter</name>
-  <description>What every FeastRound service shares: errors as RFC 9457 problem details, JSON logs and JSON defaults</description>
+  <description>What every FeastRound service shares: errors as RFC 9457 problem details, JSON logs, JSON defaults and operational endpoints</description>
 
   <dependencies>
     <dependency>

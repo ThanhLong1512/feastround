@@ -30,6 +30,7 @@ check "two modules"          "java=true modules=services/a,services/b compose=fa
 check "docs inside a module" "java=false modules= compose=false api=false"                     "$(affected services/a/README.md)"
 check "root pom"             "java=true modules= compose=false api=false"                      "$(affected pom.xml services/a/pom.xml)"
 check "platform BOM"         "java=true modules= compose=false api=false"                      "$(affected platform/platform-bom/pom.xml)"
+check "service parent"       "java=true modules= compose=false api=false"                      "$(affected platform/service-parent/pom.xml)"
 check "CI workflow"          "java=true modules= compose=true api=true"                      "$(affected .github/workflows/ci.yml)"
 check "unknown path"         "java=true modules= compose=false api=false"                      "$(affected something/new.txt)"
 check "local infra"          "java=false modules= compose=true api=false"        "$(affected deploy/local/docker-compose.yml docs/x.md)"

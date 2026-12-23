@@ -13,7 +13,7 @@
 
   <artifactId>platform-test</artifactId>
   <name>FeastRound Platform Test</name>
-  <description>Shared test support for services: architecture rules and a PostgreSQL container set up like local development</description>
+  <description>Shared test support for services: architecture rules, a PostgreSQL container set up like local development and the baseline tests every service passes</description>
 
   <!-- A test library: services depend on it with test scope, so these are compile scope here. -->
   <dependencies>
@@ -28,6 +28,23 @@
     <dependency>
       <groupId>org.springframework</groupId>
       <artifactId>spring-test</artifactId>
+    </dependency>
+    <!-- ServiceBaselineTests: a whole service in a test, with MockMvc, JDBC and metrics -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-micrometer-metrics-test</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jdbc</artifactId>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

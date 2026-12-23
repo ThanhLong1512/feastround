@@ -9,8 +9,8 @@ MVN := ./mvnw --batch-mode --no-transfer-progress
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /|/' | awk -F'|' '{printf "  make %-10s %s\n", $$1, $$2}'
 
-env: ## Create .env from .env.example if it does not exist
-	@test -f .env || { cp .env.example .env; echo "Created .env from .env.example (local defaults only)."; }
+env: ## Create .env, or add the variables .env.example gained since (never overwrites)
+	@tools/dev/sync-env.sh
 
 up: env ## Start the local infrastructure and wait until it is healthy
 	$(if $(PROFILES),COMPOSE_PROFILES=$(PROFILES)) $(COMPOSE) up -d --wait

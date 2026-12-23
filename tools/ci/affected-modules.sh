@@ -30,7 +30,8 @@ while IFS= read -r file; do
   case "$file" in
     "") continue ;;
     # Every module depends on these, and Maven does not track BOM imports.
-    platform/platform-bom/* | platform/platform-parent/*) full=true; continue ;;
+    # service-parent is inherited, not depended on, so -amd would not find the services.
+    platform/platform-bom/* | platform/platform-parent/* | platform/service-parent/*) full=true; continue ;;
     # CI itself: prove that everything still works.
     .github/workflows/ci.yml | tools/ci/* | Makefile) full=true; compose=true; api=true; continue ;;
     # Tool versions: the Java build and the API checks use them.

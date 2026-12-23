@@ -61,6 +61,8 @@ check "commit message"        pass "$(msg 'fix(booking): free the table' '' 'Bod
 check "comment lines skipped" pass "$(msg '# Please enter the message' 'docs: explain x')"
 check "bad commit message"    fail "$(msg 'WIP')"
 check "empty commit message"  fail "$(msg '')"
+check "subject of 72 chars"   pass "$(msg "feat(booking): $(printf 'x%.0s' {1..57})")"
+check "subject of 73 chars"   fail "$(msg "feat(booking): $(printf 'x%.0s' {1..58})")"
 check "merge commit"          pass "$(msg "Merge branch 'main' into feat/1-x")"
 check "fixup commit"          pass "$(msg 'fixup! feat: add x')"
 check "git revert"            pass "$(msg 'Revert "feat: add x"')"
@@ -72,7 +74,7 @@ check "template placeholder" fail "$(issue 'fix: x' 'Closes #<issue>')"
 check "docs without issue"   pass "$(issue 'docs: x' '')"
 
 body() { PR_BODY="$1" status "$here/check-pr-body.sh"; }
-template=$(cat "$here/../../.github/PULL_REQUEST_TEMPLATE.md")
+template=$(cat "$here/../../.github/PULL_REQUEST_TEMPLATE/default.md")
 check "description: template"     fail "$(body "$template")"
 check "description: empty"        fail "$(body $'  \n ')"
 check "description: placeholder"  fail "$(body $'## What\nAdds x.\n\n## Why\nCloses #<issue>')"

@@ -19,3 +19,10 @@ if [[ ! "$subject" =~ $conventional_pattern ]]; then
   echo "Got: $subject"
   exit 1
 fi
+
+# GitHub cuts a longer subject with "…" when it becomes the title of a pull request opened on the web.
+if [ "${#subject}" -gt 72 ]; then
+  echo "The first line is ${#subject} characters long; keep it to 72 or fewer."
+  echo "Got: $subject"
+  exit 1
+fi

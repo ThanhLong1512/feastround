@@ -28,6 +28,7 @@ At most 2 issues in progress and 3 in review.
 - Open as a draft early; mark ready once CI is green.
 - Keep changes under 400 lines, not counting generated code, lockfiles and templates.
 - Link the issue with `Closes #<number>`. This is required for `feat`, `fix`, `perf` and `refactor`.
+- A single-commit pull request opened on GitHub takes its title and description from the commit, so write the commit body as the description and end it with `Closes #<number>`. The commit-msg hook keeps the first line to 72 characters, which GitHub would otherwise cut. The template in `.github/PULL_REQUEST_TEMPLATE/default.md` is not filled in by itself; add `?template=default.md` to the compare URL to use it.
 - Review twice: once when opening, and again at least 12 hours later for size M and L.
 - If a merged change breaks staging, revert it first and fix it afterwards.
 

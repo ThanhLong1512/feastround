@@ -7,7 +7,7 @@ is public forever, even after it is deleted, because of forks, caches and mirror
 
 | Value | Lives in | Never in |
 | --- | --- | --- |
-| Local dev defaults (local Postgres password, Keycloak admin for the local container) | `.env` (git-ignored), copied from `.env.example` | Code, `application.yml` |
+| Local dev defaults (local Postgres password, Keycloak admin for the local container, Keycloak client secrets, the demo user password) | `.env` (git-ignored), copied from `.env.example` | Code, `application.yml`, the realm files in `deploy/keycloak/realm` (they reference `$(env:NAME)` only) |
 | Sandbox credentials (VNPay sandbox, SMTP, Cloudflare tokens) | the password manager → local `.env`; CI: GitHub Environment secrets | `.env.example`, issues, PRs, chat |
 | Staging / production secrets | Sealed Secrets (`*.sealed.yaml`, encrypted, committed to `feastround-gitops`) | Plain Kubernetes `Secret` manifests, `.env` |
 | Sealed Secrets controller private key backup | the password manager (attachment) | Any repository, any laptop folder that syncs to a cloud drive |

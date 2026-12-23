@@ -37,8 +37,9 @@ while IFS= read -r file; do
     mise.toml | mise.lock) full=true; api=true; continue ;;
     # API contracts and their rules.
     api/*) api=true; continue ;;
-    # Local infrastructure only.
-    deploy/local/* | .env.example) compose=true; continue ;;
+    # Local infrastructure and the Keycloak realm it imports.
+    # token.sh is used by the smoke checks.
+    deploy/local/* | deploy/keycloak/* | .env.example | tools/dev/token.sh) compose=true; continue ;;
     # No effect on the Java build.
     *.md | docs/* | .github/* | .vscode/* | tools/backlog/* | tools/dev/*) continue ;;
     LICENSE | .gitignore | .dockerignore) continue ;;

@@ -58,7 +58,28 @@ rm -f /tmp/feastround-smoke-mail.txt
 
 running=$("${compose[@]}" ps --services --status running)
 if grep -qx keycloak <<<"$running"; then
-  check "keycloak: realm endpoint" curl -sf "http://127.0.0.1:$KEYCLOAK_PORT/realms/master/.well-known/openid-configuration"
+  check "keycloak: feastround realm" curl -sf "http://127.0.0.1:$KEYCLOAK_PORT/realms/feastround/.well-known/openid-configuration"
+  # What services will rely on: roles, tenant claims only for staff, and the gateway audience.
+  claims() { tools/dev/token.sh "$1" --claims | python3 -I -c "$2"; }
+  has() { # user, python expression over the claims dict c
+    claims "$1" "import json, sys; c = json.load(sys.stdin); sys.exit(0 if ($2) else 1)"
+  }
+  tenant='"01940000-0000-7000-8000-000000000001"'
+  check "keycloak: diner is a diner without a tenant" has diner \
+    "'diner' in c['realm_access']['roles'] and 'tenant_id' not in c and 'gateway' in c['aud']"
+  check "keycloak: host has tenant and restaurant" has host.q1 \
+    "'host' in c['realm_access']['roles'] and c.get('tenant_id') == $tenant and c.get('restaurant_id') == '01940000-0000-7000-8000-000000000101'"
+  check "keycloak: manager has a tenant, no restaurant" has manager \
+    "'manager' in c['realm_access']['roles'] and c.get('tenant_id') == $tenant and 'restaurant_id' not in c"
+  check "keycloak: admin is not in a tenant" has admin \
+    "'platform-admin' in c['realm_access']['roles'] and 'tenant_id' not in c"
+  check "keycloak: tokens live 5 minutes" has diner "c['exp'] - c['iat'] == 300"
+  check "keycloak: a diner cannot set its own tenant" bash -c "
+    token=\$(tools/dev/token.sh diner)
+    code=\$(curl -s -o /dev/null -w '%{http_code}' -X POST -H \"Authorization: Bearer \$token\" \\
+      -H 'Content-Type: application/json' 'http://127.0.0.1:$KEYCLOAK_PORT/realms/feastround/account' \\
+      -d '{\"username\":\"diner@demo.local\",\"email\":\"diner@demo.local\",\"attributes\":{\"tenant_id\":[$tenant]}}')
+    [ \"\$code\" = 400 ]"
 fi
 
 exit "$failed"

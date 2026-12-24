@@ -12,6 +12,8 @@ no database and no business logic.
 
 Routes are declared in [application.yaml](src/main/resources/application.yaml) with Spring Cloud Gateway Server
 MVC, on virtual threads.
+It calls the services with Apache HttpClient 5, up to 200 connections per service. Not the JDK client: on a reused
+connection it sometimes failed inside the JDK and the client got a 500 (#65).
 
 ## What the gateway does to a request
 
@@ -40,6 +42,6 @@ make run SERVICE=gateway     # http://localhost:8080/actuator/health
 ```
 
 `GatewayServiceIntegrationTest` puts the gateway in front of four small fake services built on the JDK HTTP server,
-and checks each route, that method, query and body pass unchanged, that the untrusted headers never arrive, and the
-timeout. It extends `OperationsBaselineTests` from `platform-test`: the probes, the version and commit, and the
+and checks each route, that method, query and body pass unchanged, that the untrusted headers never arrive, that 20
+concurrent requests reach one service together, and the timeout. It extends `OperationsBaselineTests` from `platform-test`: the probes, the version and commit, and the
 metrics, without the database checks of `ServiceBaselineTests`.

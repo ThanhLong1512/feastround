@@ -9,6 +9,8 @@ spring:
   http:
     clients:
       # Calls to the services. A service that does not answer in time gets 504, one that is down 503.
+      imperative:
+        factory: http-components
       connect-timeout: 2s
       read-timeout: 10s
   cloud:

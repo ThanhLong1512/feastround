@@ -7,6 +7,7 @@ import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
+import org.apache.hc.client5.http.ConnectTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +39,10 @@ class GatewayProblemDetailsHandler extends ProblemDetailsHandler {
 
     static ErrorCode classify(Throwable ex) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException) {
+            // ConnectTimeoutException is Apache HttpClient's; the Http* exceptions are the JDK client's.
+            if (cause instanceof ConnectException
+                    || cause instanceof ConnectTimeoutException
+                    || cause instanceof HttpConnectTimeoutException) {
                 return GatewayErrors.SERVICE_UNAVAILABLE;
             }
             if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException) {

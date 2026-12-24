@@ -19,7 +19,7 @@ connection it sometimes failed inside the JDK and the client got a 500 (#65).
 
 - **Drops `X-Tenant-*` and `X-User-*` headers** from the client before anything else runs. Who the caller is and
   which tenant it acts for come only from a verified token, never from a header a client could set.
-- Passes `Authorization` and every other header on. Checking the token here comes with #30.
+- Passes `Authorization` and every other header on. Each service checks the token (platform-starter); checking it here as well comes with #67.
 
 ## Errors
 

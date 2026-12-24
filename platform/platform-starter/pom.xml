@@ -13,7 +13,7 @@
 
   <artifactId>platform-starter</artifactId>
   <name>FeastRound Platform Starter</name>
-  <description>What every FeastRound service shares: errors as RFC 9457 problem details, JSON logs, JSON defaults and operational endpoints</description>
+  <description>What every FeastRound service shares: errors as RFC 9457 problem details, token security and the tenant of each request, JSON logs, JSON defaults and operational endpoints</description>
 
   <dependencies>
     <dependency>
@@ -31,6 +31,12 @@
       <artifactId>spring-boot-starter-validation</artifactId>
       <optional>true</optional>
     </dependency>
+    <!-- A service that adds this starter gets the FeastRound security rules (see README). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+      <optional>true</optional>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -40,6 +46,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

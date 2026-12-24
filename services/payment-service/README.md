@@ -15,3 +15,7 @@ architecture rules and the same baseline tests. There is no feature code yet.
 make up
 make run SERVICE=payment    # http://localhost:8083/actuator/health
 ```
+
+Every API call needs a token (see [platform-starter](../../platform/platform-starter/README.md#security-a-gateway-token-on-every-call)),
+except the VNPay payment notification `/api/v1/payments/vnpay/ipn`: VNPay sends no token, so the service checks the
+signature of each notification instead (epic #11).

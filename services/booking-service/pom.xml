@@ -17,6 +17,11 @@
 
   <!-- Web, actuator, the platform starter and the test support come from service-parent. -->
   <dependencies>
+    <!-- Turns on the security rules of platform-starter: a gateway token on every API call. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>

@@ -10,7 +10,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * What every service must prove before it gets any feature code: it starts against PostgreSQL set up exactly like
- * local development, runs with least-privilege database roles, and passes the {@link OperationsBaselineTests}.
+ * local development, runs with least-privilege database roles, refuses API calls without a token, and passes the
+ * {@link OperationsBaselineTests}.
  *
  * <p>A service extends this class once and points it at its own database:
  *
@@ -36,6 +37,15 @@ public abstract class ServiceBaselineTests extends OperationsBaselineTests {
     /** @param service the short name: {@code booking} for booking-service, its database and its schema. */
     protected ServiceBaselineTests(String service) {
         super(service);
+    }
+
+    @Test
+    void theApiRefusesACallWithoutAToken() {
+        // The operational endpoints stay open: OperationsBaselineTests calls them without a token.
+        var result = assertThat(mvc.get().uri("/api/v1/baseline-check"));
+
+        result.hasStatus(401);
+        result.bodyJson().extractingPath("$.code").isEqualTo("FR-AUTH-001");
     }
 
     @Test

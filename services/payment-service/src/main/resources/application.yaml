@@ -18,3 +18,9 @@ spring:
 
 server:
   port: 8083
+
+feastround:
+  security:
+    # VNPay calls the payment notification (IPN) without a token. The service checks the
+    # signature of every notification instead (epic #11), so the path is public.
+    public-paths: /api/v1/payments/vnpay/ipn

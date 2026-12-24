@@ -1,2 +1,3 @@
 io.github.thanhlong1512.feastround.platform.error.ErrorHandlingAutoConfiguration
 io.github.thanhlong1512.feastround.platform.json.JsonAutoConfiguration
+io.github.thanhlong1512.feastround.platform.security.ResourceServerSecurityAutoConfiguration

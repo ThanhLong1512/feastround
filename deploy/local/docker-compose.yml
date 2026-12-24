@@ -102,6 +102,9 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?}
       KC_HEALTH_ENABLED: "true"
+      # One issuer however Keycloak is reached (localhost, 127.0.0.1, or keycloak:8080 from
+      # another container): services accept only tokens whose iss matches exactly.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:?}
     ports: ["127.0.0.1:${KEYCLOAK_PORT:?}:8080"]
     volumes:
       - keycloak-data:/opt/keycloak/data

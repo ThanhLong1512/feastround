@@ -1,3 +1,4 @@
 org.springframework.boot.EnvironmentPostProcessor=\
 io.github.thanhlong1512.feastround.platform.logging.JsonLoggingEnvironmentPostProcessor,\
-io.github.thanhlong1512.feastround.platform.management.ManagementDefaultsEnvironmentPostProcessor
+io.github.thanhlong1512.feastround.platform.management.ManagementDefaultsEnvironmentPostProcessor,\
+io.github.thanhlong1512.feastround.platform.security.SecurityDefaultsEnvironmentPostProcessor

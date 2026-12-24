@@ -21,5 +21,10 @@
       <groupId>org.springframework.cloud</groupId>
       <artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
     </dependency>
+    <!-- The client that calls the services; see GatewayHttpClientConfiguration. -->
+    <dependency>
+      <groupId>org.apache.httpcomponents.client5</groupId>
+      <artifactId>httpclient5</artifactId>
+    </dependency>
   </dependencies>
 </project>

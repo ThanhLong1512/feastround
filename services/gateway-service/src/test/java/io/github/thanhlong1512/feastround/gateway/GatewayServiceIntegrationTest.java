@@ -3,7 +3,11 @@ package io.github.thanhlong1512.feastround.gateway;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.thanhlong1512.feastround.platform.test.OperationsBaselineTests;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,6 +100,27 @@ class GatewayServiceIntegrationTest extends OperationsBaselineTests {
                         || name.toLowerCase().startsWith("x-user-"));
         assertThat(headers.getFirst("Authorization")).isEqualTo("Bearer token");
         assertThat(headers.getFirst("X-Request-Id")).isEqualTo("abc");
+    }
+
+    @Test
+    void manyRequestsToOneServiceAreInFlightAtTheSameTime() throws Exception {
+        // Each request is answered only once all of them have reached the service, so a connection pool smaller
+        // than this would hold some back until they time out with 504.
+        int concurrent = 20;
+        SERVICES.get("floor").expectTogether(concurrent);
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<Integer>> statuses = IntStream.range(0, concurrent)
+                    .mapToObj(i -> executor.submit(() -> mvc.get()
+                            .uri("/api/v1/floor/together")
+                            .exchange()
+                            .getResponse()
+                            .getStatus()))
+                    .toList();
+            for (Future<Integer> status : statuses) {
+                assertThat(status.get()).isEqualTo(200);
+            }
+        }
     }
 
     @Test

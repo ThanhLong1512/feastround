@@ -7,6 +7,8 @@ import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
+import org.apache.hc.client5.http.ConnectTimeoutException;
+import org.apache.hc.client5.http.HttpHostConnectException;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -22,6 +24,10 @@ class GatewayProblemDetailsHandlerTest {
         assertThat(GatewayProblemDetailsHandler.classify(failure(new ConnectException())))
                 .isEqualTo(GatewayErrors.SERVICE_UNAVAILABLE);
         assertThat(GatewayProblemDetailsHandler.classify(failure(new HttpConnectTimeoutException("connect"))))
+                .isEqualTo(GatewayErrors.SERVICE_UNAVAILABLE);
+        assertThat(GatewayProblemDetailsHandler.classify(failure(new HttpHostConnectException("refused"))))
+                .isEqualTo(GatewayErrors.SERVICE_UNAVAILABLE);
+        assertThat(GatewayProblemDetailsHandler.classify(failure(new ConnectTimeoutException("connect"))))
                 .isEqualTo(GatewayErrors.SERVICE_UNAVAILABLE);
     }
 

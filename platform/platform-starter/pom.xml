@@ -53,5 +53,10 @@
       <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>platform-test</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

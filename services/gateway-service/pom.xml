@@ -21,6 +21,11 @@
       <groupId>org.springframework.cloud</groupId>
       <artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
     </dependency>
+    <!-- Checks tokens at the edge with the rules of platform-starter, the same as every service. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
     <!-- The client that calls the services; see GatewayHttpClientConfiguration. -->
     <dependency>
       <groupId>org.apache.httpcomponents.client5</groupId>

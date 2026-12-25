@@ -37,7 +37,7 @@ A service that depends on `spring-boot-starter-security-oauth2-resource-server` 
 | Roles | `realm_access.roles` → `ROLE_DINER`, `ROLE_HOST`, `ROLE_MANAGER`, `ROLE_PLATFORM_ADMIN` (`FeastRoundRole`) |
 | No session, no cookies | Stateless, so CSRF protection is off |
 
-Errors are problem details like any other: **401** `FR-AUTH-001` (no token, or a bad one) and **403** `FR-AUTH-002` (the role or tenant does not allow it). The detail never says which check failed.
+Errors are problem details like any other: **401** `FR-AUTH-001` (no token, or a bad one) and **403** `FR-AUTH-002` (the role or tenant does not allow it). The detail never says which check failed. When Keycloak does not hand out its keys in time, the token cannot be checked at all: **503** `FR-AUTH-003` with `Retry-After: 10`, never a 500 or a request that hangs.
 
 ```java
 @PreAuthorize("hasRole('MANAGER')")
@@ -63,7 +63,18 @@ Where tokens come from, by default the local Keycloak (`KEYCLOAK_PORT`, 8180). A
 | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` | the issuer + `/protocol/openid-connect/certs` |
 | `spring.security.oauth2.resourceserver.jwt.audiences` | `gateway` |
 
-The keys are fetched when the first token arrives, so a service starts while Keycloak is down. A service with its own `SecurityFilterChain` bean replaces the rules above (the token checks stay).
+The keys are fetched when the first token arrives, so a service starts while Keycloak is down. Fetching them may take at most `feastround.security.jwks.connect-timeout` and `read-timeout` (2 seconds each).
+
+Browsers may call from other origins only when they are listed, and never with cookies (the token travels in a header). Only the gateway lists one:
+
+```yaml
+feastround:
+  security:
+    cors:
+      allowed-origins: ${WEB_BASE_URL:http://localhost:3000}
+```
+
+Tests sign their own tokens with `TestRealm` from platform-test, which also publishes the keys, so the real decoder runs: `TestRealm.shared().register(registry)` in a `@DynamicPropertySource`, then `"Bearer " + TestRealm.shared().sign(TestRealm.manager())`. A service with its own `SecurityFilterChain` bean replaces the rules above (the token checks stay).
 
 ## Tenant: from the token, never from the request
 

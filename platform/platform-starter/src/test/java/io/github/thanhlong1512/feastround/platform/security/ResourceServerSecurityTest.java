@@ -2,6 +2,7 @@ package io.github.thanhlong1512.feastround.platform.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.thanhlong1512.feastround.platform.test.TestRealm;
 import io.github.thanhlong1512.feastround.platform.testapp.TestApplication;
 import java.time.Instant;
 import java.util.Date;
@@ -22,12 +23,11 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @AutoConfigureMockMvc
 class ResourceServerSecurityTest {
 
-    private static final TestTokens TOKENS = TestTokens.instance();
+    private static final TestRealm TOKENS = TestRealm.shared();
 
     @DynamicPropertySource
     static void realm(DynamicPropertyRegistry registry) {
-        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> TestTokens.ISSUER);
-        registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", TOKENS::jwksUri);
+        TestRealm.shared().register(registry);
     }
 
     @Autowired
@@ -53,7 +53,7 @@ class ResourceServerSecurityTest {
     void anExpiredTokenIsUnauthenticated() {
         Instant hourAgo = Instant.now().minusSeconds(3600);
         String token = TOKENS.sign(
-                TestTokens.diner().issueTime(Date.from(hourAgo)).expirationTime(Date.from(hourAgo.plusSeconds(300))));
+                TestRealm.diner().issueTime(Date.from(hourAgo)).expirationTime(Date.from(hourAgo.plusSeconds(300))));
 
         MvcTestResult result = call("/me", token);
 
@@ -63,35 +63,34 @@ class ResourceServerSecurityTest {
 
     @Test
     void aTokenSignedWithAnotherKeyIsUnauthenticated() {
-        assertUnauthenticated(call("/me", TOKENS.signWithUnknownKey(TestTokens.diner())));
+        assertUnauthenticated(call("/me", TOKENS.signWithUnknownKey(TestRealm.diner())));
     }
 
     @Test
     void aTokenFromAnotherIssuerIsUnauthenticated() {
-        assertUnauthenticated(
-                call("/me", TOKENS.sign(TestTokens.diner().issuer("http://localhost:8180/realms/other"))));
+        assertUnauthenticated(call("/me", TOKENS.sign(TestRealm.diner().issuer("http://localhost:8180/realms/other"))));
     }
 
     @Test
     void aTokenMadeForAnotherAudienceIsUnauthenticated() {
         // An ID token, or an access token without the feastround scope, does not name the gateway.
-        assertUnauthenticated(call("/me", TOKENS.sign(TestTokens.diner().audience(List.of("web-bff")))));
+        assertUnauthenticated(call("/me", TOKENS.sign(TestRealm.diner().audience(List.of("web-bff")))));
     }
 
     @Test
     void aTokenWithBrokenTenantClaimsIsUnauthenticated() {
-        assertUnauthenticated(call("/me", TOKENS.sign(TestTokens.host().claim("tenant_id", "Tenant-1"))));
-        assertUnauthenticated(call("/me", TOKENS.sign(TestTokens.host().claim("tenant_id", null))));
-        assertUnauthenticated(call("/me", TOKENS.sign(TestTokens.host().claim("tenant_id", 42))));
+        assertUnauthenticated(call("/me", TOKENS.sign(TestRealm.host().claim("tenant_id", "Tenant-1"))));
+        assertUnauthenticated(call("/me", TOKENS.sign(TestRealm.host().claim("tenant_id", null))));
+        assertUnauthenticated(call("/me", TOKENS.sign(TestRealm.host().claim("tenant_id", 42))));
     }
 
     @Test
     void theServiceSeesTheTenantAndTheRolesOfTheToken() {
-        MvcTestResult result = call("/me", TOKENS.sign(TestTokens.host()));
+        MvcTestResult result = call("/me", TOKENS.sign(TestRealm.host()));
 
         assertThat(result).hasStatusOk();
-        assertThat(result).bodyJson().extractingPath("$.tenantId").isEqualTo(TestTokens.TENANT);
-        assertThat(result).bodyJson().extractingPath("$.restaurantId").isEqualTo(TestTokens.RESTAURANT);
+        assertThat(result).bodyJson().extractingPath("$.tenantId").isEqualTo(TestRealm.TENANT);
+        assertThat(result).bodyJson().extractingPath("$.restaurantId").isEqualTo(TestRealm.RESTAURANT);
         // FACTOR_BEARER is added by Spring Security 7: the caller proved itself with a bearer token.
         assertThat(result)
                 .bodyJson()
@@ -104,7 +103,7 @@ class ResourceServerSecurityTest {
     void headersAndQueryParametersCannotChangeTheTenant() {
         MvcTestResult result = mvc.get()
                 .uri("/me?tenant_id=99999999-9999-7999-8999-999999999999")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKENS.sign(TestTokens.diner()))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + TOKENS.sign(TestRealm.diner()))
                 .header("X-Tenant-Id", "99999999-9999-7999-8999-999999999999")
                 .header("X-Restaurant-Id", "99999999-9999-7999-8999-999999999999")
                 .exchange();
@@ -116,26 +115,26 @@ class ResourceServerSecurityTest {
 
     @Test
     void aRoleCheckOnAControllerAnswersForbidden() {
-        MvcTestResult diner = call("/reports", TOKENS.sign(TestTokens.diner()));
+        MvcTestResult diner = call("/reports", TOKENS.sign(TestRealm.diner()));
 
         assertThat(diner).hasStatus(403).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(diner).bodyJson().extractingPath("$.code").isEqualTo("FR-AUTH-002");
         assertThat(diner.getResponse().getHeader(HttpHeaders.WWW_AUTHENTICATE)).contains("insufficient_scope");
 
-        assertThat(call("/reports", TOKENS.sign(TestTokens.manager())))
+        assertThat(call("/reports", TOKENS.sign(TestRealm.manager())))
                 .hasStatusOk()
                 .bodyText()
-                .isEqualTo("reports of " + TestTokens.TENANT);
+                .isEqualTo("reports of " + TestRealm.TENANT);
     }
 
     @Test
     void aCallerWithoutTheNeededTenancyIsForbidden() {
         // A manager belongs to a tenant but to no single restaurant.
-        MvcTestResult manager = call("/counter", TOKENS.sign(TestTokens.manager()));
+        MvcTestResult manager = call("/counter", TOKENS.sign(TestRealm.manager()));
 
         assertThat(manager).hasStatus(403);
         assertThat(manager).bodyJson().extractingPath("$.code").isEqualTo("FR-AUTH-002");
-        assertThat(call("/counter", TOKENS.sign(TestTokens.host()))).hasStatusOk();
+        assertThat(call("/counter", TOKENS.sign(TestRealm.host()))).hasStatusOk();
     }
 
     @Test
@@ -144,6 +143,17 @@ class ResourceServerSecurityTest {
         assertThat(mvc.get().uri("/menu")).hasStatusOk();
         // Only GET /menu is public.
         assertUnauthenticated(mvc.post().uri("/menu").exchange());
+    }
+
+    @Test
+    void withoutAllowedOriginsNoBrowserMayCallFromElsewhere() {
+        MvcTestResult preflight = mvc.options()
+                .uri("/me")
+                .header(HttpHeaders.ORIGIN, "http://localhost:3000")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                .exchange();
+
+        assertThat(preflight).doesNotContainHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN);
     }
 
     @Test

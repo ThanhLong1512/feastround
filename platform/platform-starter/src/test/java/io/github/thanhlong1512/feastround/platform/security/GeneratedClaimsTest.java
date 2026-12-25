@@ -3,6 +3,7 @@ package io.github.thanhlong1512.feastround.platform.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nimbusds.jwt.JWTClaimsSet;
+import io.github.thanhlong1512.feastround.platform.test.TestRealm;
 import io.github.thanhlong1512.feastround.platform.testapp.TestApplication;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,15 +34,14 @@ class GeneratedClaimsTest {
 
     private static final long SEED = 20261224L;
     private static final int TOKENS = 300;
-    private static final TestTokens SIGNER = TestTokens.instance();
+    private static final TestRealm SIGNER = TestRealm.shared();
     private static final Pattern LOWER_CASE_UUID =
             Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final Object ABSENT = new Object();
 
     @DynamicPropertySource
     static void realm(DynamicPropertyRegistry registry) {
-        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> TestTokens.ISSUER);
-        registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", SIGNER::jwksUri);
+        TestRealm.shared().register(registry);
     }
 
     @Autowired
@@ -54,7 +54,7 @@ class GeneratedClaimsTest {
             Object tenant = tenantValue(random);
             Object restaurant = tenantValue(random);
             Object realmAccess = realmAccess(random);
-            JWTClaimsSet.Builder claims = TestTokens.diner();
+            JWTClaimsSet.Builder claims = TestRealm.diner();
             set(claims, TenantClaims.TENANT_ID, tenant);
             set(claims, TenantClaims.RESTAURANT_ID, restaurant);
             set(claims, RealmRoleConverter.REALM_ACCESS, realmAccess);

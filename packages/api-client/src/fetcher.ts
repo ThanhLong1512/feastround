@@ -7,7 +7,10 @@ let baseUrl = '';
  * empty means the same origin as the page.
  */
 export function setApiBaseUrl(url: string): void {
-  baseUrl = url.replace(/\/+$/, '');
+  // A loop, not /\/+$/: that regex retries from every slash and takes quadratic time on a long run of them.
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  baseUrl = url.slice(0, end);
 }
 
 /** An error answer from the API: RFC 9457 problem details with FeastRound's stable code. */

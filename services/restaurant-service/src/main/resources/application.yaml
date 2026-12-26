@@ -16,5 +16,11 @@ spring:
     default-schema: restaurant
     create-schemas: false
 
+feastround:
+  security:
+    # A restaurant profile is public, so that a shared link opens for anyone. Only published restaurants are
+    # visible without a tenant (row-level security). The gateway lists the same path (PublicPathsAgreeTest).
+    public-paths: GET /api/v1/restaurants/*
+
 server:
   port: 8082

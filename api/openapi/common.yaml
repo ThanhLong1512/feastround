@@ -53,17 +53,19 @@ components:
 
   schemas:
     Problem:
+      title: Problem
       type: object
       description: >-
         An error as RFC 9457 problem details, with two FeastRound members:
         `code`, stable for clients to translate and act on, and `traceId`,
         to find the request in the logs. Clients must not show `title` or
         `detail` to users: they are English and meant for developers.
-      required: [type, title, status, code]
+      required: [title, status, code]
       properties:
         type:
           type: string
           format: uri-reference
+          description: Absent when it is about:blank, as RFC 9457 allows.
           default: about:blank
           example: about:blank
         title:
@@ -97,6 +99,7 @@ components:
             $ref: '#/components/schemas/FieldError'
 
     FieldError:
+      title: FieldError
       type: object
       required: [field, message]
       properties:
@@ -108,6 +111,7 @@ components:
           example: must be less than or equal to 50
 
     PageMetadata:
+      title: PageMetadata
       type: object
       description: >-
         Where a page sits in the whole list. Lists are always paginated, so a
@@ -136,6 +140,7 @@ components:
           example: 3
 
     Page:
+      title: Page
       type: object
       description: >-
         A page of a list. A service spec narrows `content.items` with
@@ -149,6 +154,7 @@ components:
           $ref: '#/components/schemas/PageMetadata'
 
     Money:
+      title: Money
       type: object
       description: >-
         An amount of money as an integer in the currency's minor unit, never a

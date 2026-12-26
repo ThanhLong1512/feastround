@@ -103,12 +103,16 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.10
-          install_args: spectral github:oasdiff/oasdiff
+          install_args: spectral github:oasdiff/oasdiff node pnpm
       - name: Lint, test the rules and look for breaking changes
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: make api BASE="$BASE"
+      # The TypeScript client is generated from the specs and type-checked, so a spec change the web code does not
+      # follow fails here, as one the Java code does not follow fails in the java job.
+      - name: Generate and type-check the TypeScript client
+        run: make client
 
   ci-gate:
     needs: [changes, java, compose, api]

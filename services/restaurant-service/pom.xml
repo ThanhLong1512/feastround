@@ -13,6 +13,11 @@
   <name>FeastRound Restaurant Service</name>
   <description>Restaurants and their branches, areas, tables, time bands, deposit rules and menus.</description>
 
+  <properties>
+    <!-- The API comes from api/openapi/restaurant.yaml (see service-parent). -->
+    <feastround.api>restaurant</feastround.api>
+  </properties>
+
   <!-- Web, actuator, the platform starter and the test support come from service-parent. -->
   <dependencies>
     <!-- Turns on the security rules of platform-starter: a gateway token on every API call. -->
@@ -38,4 +43,13 @@
       <scope>runtime</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
 </project>

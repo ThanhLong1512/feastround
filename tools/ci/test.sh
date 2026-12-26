@@ -19,8 +19,8 @@ repo=$(mktemp -d)
 trap 'rm -rf "$repo"' EXIT
 cd "$repo"
 git init -q
-mkdir -p platform/platform-bom services/a/src services/b
-touch pom.xml platform/platform-bom/pom.xml services/a/pom.xml services/b/pom.xml
+mkdir -p platform/platform-bom services/a/src services/b services/a-service
+touch pom.xml platform/platform-bom/pom.xml services/a/pom.xml services/b/pom.xml services/a-service/pom.xml
 affected() { printf '%s\n' "$@" | "$here/affected-modules.sh" | paste -sd' ' -; }
 
 check "docs only"            "java=false modules= compose=false api=false"                     "$(affected README.md docs/a/b.md docs/pic.png)"
@@ -40,8 +40,12 @@ check "Keycloak realm"       "java=false modules= compose=true api=false"       
 check "token helper"         "java=false modules= compose=true api=false"        "$(affected tools/dev/token.sh)"
 check "Makefile"             "java=true modules= compose=true api=true"         "$(affected Makefile)"
 check "removed module"       "java=true modules= compose=false api=false"                      "$(affected services/gone/src/X.java)"
-check "API spec"             "java=false modules= compose=false api=true"         "$(affected api/openapi/booking.yaml docs/x.md)"
+check "API ruleset"          "java=false modules= compose=false api=true"         "$(affected api/.spectral.yaml docs/x.md)"
 check "API rule"             "java=false modules= compose=false api=true"         "$(affected api/functions/paginated.js)"
+check "service spec"         "java=true modules=services/a-service compose=false api=true" "$(affected api/openapi/a.yaml)"
+check "spec without service" "java=true modules= compose=false api=true"          "$(affected api/openapi/nothing.yaml)"
+check "common definitions"   "java=true modules= compose=false api=true"          "$(affected api/openapi/common.yaml)"
+check "TypeScript client"    "java=false modules= compose=false api=true"         "$(affected packages/api-client/src/fetcher.ts pnpm-lock.yaml)"
 check "tool versions"        "java=true modules= compose=false api=true"          "$(affected mise.toml mise.lock)"
 
 title() { PR_TITLE="$1" status "$here/check-pr-title.sh"; }

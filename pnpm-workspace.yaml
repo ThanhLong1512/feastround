@@ -1,0 +1,12 @@
+# Every TypeScript package of the repository. The web app joins as apps/web in #34.
+packages:
+  - packages/*
+  - apps/*
+minimumReleaseAgeExclude:
+  - '@tanstack/query-core@5.108.10'
+  - '@tanstack/react-query@5.108.10'
+
+# Dependencies may not run install scripts unless they are listed here as allowed. esbuild (used by orval)
+# works from its prebuilt platform package without its script, so it stays blocked.
+allowBuilds:
+  esbuild: false

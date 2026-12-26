@@ -10,6 +10,7 @@ An ADR records one decision that is hard to reverse: the context, the options, t
 | [0002](0002-exclusion-constraint-over-distributed-locks.md) | Exclusion constraint over distributed locks | accepted |
 | [0003](0003-orchestrated-saga-for-deposits.md) | Orchestrated saga for deposits | accepted |
 | [0004](0004-shared-schema-multi-tenancy-with-forced-rls.md) | Shared-schema multi-tenancy with forced row-level security | accepted |
+| [0005](0005-bff-sessions-with-openid-client-and-valkey.md) | BFF sessions with openid-client and Valkey | accepted |
 
 ## Writing one
 

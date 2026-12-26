@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/ThanhLong1512/feastround/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* **restaurant:** contract-first profile API with generated client ([#72](https://github.com/ThanhLong1512/feastround/issues/72)) ([d728ad1](https://github.com/ThanhLong1512/feastround/commit/d728ad130f689a897b293a42ae8f80a87aa5b517))
+
 ## [0.2.0](https://github.com/ThanhLong1512/feastround/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 

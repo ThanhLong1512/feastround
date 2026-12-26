@@ -4,7 +4,7 @@
 
   <groupId>io.github.thanhlong1512.feastround</groupId>
   <artifactId>feastround-root</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <packaging>pom</packaging>
   <name>FeastRound</name>
   <description>Root of the FeastRound monorepo: shared build rules for every JVM module</description>

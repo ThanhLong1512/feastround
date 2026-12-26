@@ -18,6 +18,9 @@
     <git-commit-id-maven-plugin.version>10.1.1</git-commit-id-maven-plugin.version>
     <!-- make run starts several services on one machine: keep each heap small -->
     <spring-boot.run.jvmArguments>-Xmx256m</spring-boot.run.jvmArguments>
+    <openapi-generator.version>7.29.0</openapi-generator.version>
+    <!-- A service with an API spec sets this to its short name, e.g. restaurant for api/openapi/restaurant.yaml -->
+    <feastround.api>none</feastround.api>
   </properties>
 
   <!-- Every service needs these; a service adds only what is its own (database, Kafka, ...). -->
@@ -51,6 +54,60 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <!--
+          Contract first: the spec in api/openapi is the source of truth. The build turns it into a Java
+          interface and records; the controller implements the interface, so a spec change that the code
+          does not follow fails to compile. Nothing generated is committed. A service turns it on with:
+            <properties><feastround.api>restaurant</feastround.api></properties>
+            <plugin><groupId>org.openapitools</groupId><artifactId>openapi-generator-maven-plugin</artifactId></plugin>
+        -->
+        <plugin>
+          <groupId>org.openapitools</groupId>
+          <artifactId>openapi-generator-maven-plugin</artifactId>
+          <version>${openapi-generator.version}</version>
+          <executions>
+            <execution>
+              <id>api</id>
+              <goals>
+                <goal>generate</goal>
+              </goals>
+              <configuration>
+                <!-- Relative on purpose: the parser fails on a space in an absolute path. Maven runs from the repository root. -->
+                <inputSpec>api/openapi/${feastround.api}.yaml</inputSpec>
+                <generatorName>spring</generatorName>
+                <library>spring-boot</library>
+                <apiPackage>io.github.thanhlong1512.feastround.${feastround.api}.adapter.in.web.api</apiPackage>
+                <modelPackage>io.github.thanhlong1512.feastround.${feastround.api}.adapter.in.web.api.model</modelPackage>
+                <generateApiTests>false</generateApiTests>
+                <generateModelTests>false</generateModelTests>
+                <generateApiDocumentation>false</generateApiDocumentation>
+                <generateModelDocumentation>false</generateModelDocumentation>
+                <configOptions>
+                  <interfaceOnly>true</interfaceOnly>
+                  <skipDefaultInterface>true</skipDefaultInterface>
+                  <useSpringBoot4>true</useSpringBoot4>
+                  <useJackson3>true</useJackson3>
+                  <!-- Classes with named setters, not records: a record is built by position, so a renamed or
+                       reordered property would still compile, or silently swap two String fields. -->
+                  <useRecords>false</useRecords>
+                  <useTags>true</useTags>
+                  <useResponseEntity>true</useResponseEntity>
+                  <useBeanValidation>true</useBeanValidation>
+                  <openApiNullable>false</openApiNullable>
+                  <documentationProvider>none</documentationProvider>
+                  <annotationLibrary>none</annotationLibrary>
+                  <generateJsonIncludeAnnotations>true</generateJsonIncludeAnnotations>
+                  <generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>
+                  <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                </configOptions>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <!-- git.properties for /actuator/info: the commit a running service was built from -->
       <plugin>

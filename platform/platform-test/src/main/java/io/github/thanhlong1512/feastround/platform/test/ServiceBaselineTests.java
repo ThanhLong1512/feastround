@@ -10,8 +10,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * What every service must prove before it gets any feature code: it starts against PostgreSQL set up exactly like
- * local development, runs with least-privilege database roles, refuses API calls without a token, and passes the
- * {@link OperationsBaselineTests}.
+ * local development, runs with least-privilege database roles, protects every tenant's rows with forced row-level
+ * security, refuses API calls without a token, and passes the {@link OperationsBaselineTests}.
  *
  * <p>A service extends this class once and points it at its own database:
  *
@@ -77,5 +77,28 @@ public abstract class ServiceBaselineTests extends OperationsBaselineTests {
                 .isInstanceOf(DataAccessException.class)
                 .rootCause()
                 .hasMessageContaining("permission denied for schema " + service);
+    }
+
+    /**
+     * ADR-0004: a table with a {@code tenant_id} column must have row-level security enabled and forced, so that a
+     * forgotten filter returns no rows instead of another tenant's. A new migration that forgets it fails here, before
+     * any data exists.
+     */
+    @Test
+    void everyTableWithATenantIdHasForcedRowLevelSecurity() {
+        var unprotected =
+                jdbc.sql("""
+                        select c.relname
+                        from pg_class c
+                        join pg_namespace n on n.oid = c.relnamespace
+                        join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
+                        where n.nspname = :schema and c.relkind in ('r', 'p')
+                          and not (c.relrowsecurity and c.relforcerowsecurity)
+                        order by 1
+                        """).param("schema", service).query(String.class).list();
+
+        assertThat(unprotected)
+                .as("tables with tenant_id but without enabled and forced RLS")
+                .isEmpty();
     }
 }

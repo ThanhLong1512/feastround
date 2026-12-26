@@ -17,6 +17,7 @@
   <!-- spring-boot.version is set in the root pom.xml, shared with the Maven plugin. -->
   <properties>
     <archunit.version>1.5.1</archunit.version>
+    <openapi-request-validator.version>3.0.0</openapi-request-validator.version>
     <!-- The release train built on the Spring Boot version above: 2026.0.x goes with Boot 4.2. -->
     <spring-cloud.version>2026.0.1</spring-cloud.version>
   </properties>
@@ -41,6 +42,11 @@
         <groupId>com.tngtech.archunit</groupId>
         <artifactId>archunit-junit5</artifactId>
         <version>${archunit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.atlassian.oai</groupId>
+        <artifactId>openapi-request-validator-core</artifactId>
+        <version>${openapi-request-validator.version}</version>
       </dependency>
       <dependency>
         <groupId>${project.groupId}</groupId>

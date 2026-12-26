@@ -42,6 +42,7 @@ feastround:
     # public must be listed here too (PublicPathsAgreeTest checks it).
     public-paths:
       - /api/v1/payments/vnpay/ipn   # payment-service: VNPay sends no token, the signature is checked
+      - GET /api/v1/restaurants/*    # restaurant-service: public profiles of published restaurants
     cors:
       # Only the web front end may call from a browser; it sends no cookies to the gateway.
       allowed-origins: ${WEB_BASE_URL:http://localhost:3000}

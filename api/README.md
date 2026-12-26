@@ -5,13 +5,59 @@ The HTTP APIs of FeastRound are written down as OpenAPI 3.1 specs before they ar
 ```
 api/
 ├── openapi/
-│   └── common.yaml      shared schemas, parameters and responses
+│   ├── common.yaml      shared schemas, parameters and responses
+│   └── restaurant.yaml  restaurant-service
 ├── .spectral.yaml       style rules
 ├── functions/           custom Spectral functions
 └── testdata/valid.yaml  a spec that passes every rule, used by the rule tests
 ```
 
 Each service adds `openapi/<service>.yaml` in the sprint that builds its first endpoint, and references the shared definitions with `$ref: 'common.yaml#/components/...'`.
+
+## From spec to code
+
+The spec comes first; code on both sides is generated from it and never edited by hand.
+
+```
+api/openapi/restaurant.yaml
+ ├─▶ restaurant-service   openapi-generator (Maven): RestaurantsApi interface and API models in target/,
+ │                        the controller implements the interface
+ └─▶ packages/api-client  orval: typed functions and TanStack Query hooks (useGetRestaurant) in src/generated/
+```
+
+1. Change the spec, then run `make api`.
+2. Build the service (`make verify MODULES=services/restaurant-service`). A changed field name or type no longer
+   compiles until the controller follows it.
+3. Run `make client`. `src/contract.check.ts` uses the client the way a page would, so the same change fails
+   `tsc` until the web code follows it.
+
+A service opts in with one property in its `pom.xml`, `<feastround.api>restaurant</feastround.api>`, and the plugin
+entry; [service-parent](../platform/service-parent/pom.xml) holds the generator settings. Two of them matter when
+reading the code:
+
+- API models are classes with named setters (`new Restaurant().id(..).name(..)`), not records. A record constructor
+  takes fields by position, so a reordered or renamed field in the spec could still compile and put a value in the
+  wrong field.
+- The API models live in `adapter.in.web.api`, apart from the domain. The controller maps between them, so a change
+  to the public API is never a side effect of a domain change.
+
+Every shared schema in `common.yaml` has a `title`. Without it the generators name a referenced schema after the
+place it is used (`PriceRangeMin` instead of `Money`).
+
+### Contract tests
+
+Generated code fixes the shape a service compiles against, not what it sends: a phone number without `+84`, a
+missing required field or an undocumented status still compile. `ApiContract` in platform-test checks real answers
+against the spec:
+
+```java
+private static final ApiContract CONTRACT = ApiContract.of("restaurant");
+
+var result = mvc.get().uri("/api/v1/restaurants/{id}", id).exchange();
+CONTRACT.assertFollowed(result);   // status, headers and body as the spec declares them
+```
+
+Use it on the answers each endpoint test already gets, errors included.
 
 ## Checks
 
@@ -21,7 +67,7 @@ make api                     # lint the specs and test the rules
 make api BASE=origin/main    # also look for breaking changes against main
 ```
 
-In CI the `api` job runs when a file under `api/` changes and compares every spec with the base branch of the pull request. It is part of `ci-gate`.
+In CI the `api` job runs when a file under `api/` or the TypeScript client changes. It compares every spec with the base branch of the pull request, then generates the client and type-checks it (`make client`). It is part of `ci-gate`. A changed service spec also builds that service in the `java` job; a change to `common.yaml` builds every service.
 
 ## Conventions
 

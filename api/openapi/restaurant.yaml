@@ -1,0 +1,212 @@
+openapi: 3.1.1
+info:
+  title: FeastRound restaurant API
+  version: 1.0.0
+  description: |
+    Restaurants and what a diner needs to choose one: where it is, when it is open, what it
+    serves, how much it costs and where a party can sit. Owned by restaurant-service.
+
+    Codes such as `HOTPOT` or `SPORTS_SCREEN` are stable; clients show them in the diner's
+    language. Free text (`name`, `description`) is written by the restaurant and shown as is.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://localhost:8080
+    description: The gateway on a development machine
+tags:
+  - name: restaurants
+    description: Public restaurant profiles.
+security:
+  - bearer: []
+paths:
+  /api/v1/restaurants/{restaurantId}:
+    get:
+      operationId: getRestaurant
+      summary: Get a restaurant
+      description: >-
+        The public profile of a published restaurant. Needs no token, so that a shared link
+        opens for anyone. A restaurant that is not published, or does not exist, gives 404.
+      tags: [restaurants]
+      security: []
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          description: The restaurant's id.
+          schema:
+            type: string
+            format: uuid
+          example: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+      responses:
+        '200':
+          description: The restaurant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurant'
+              example:
+                id: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e1f
+                slug: oc-gio-chieu
+                name: Ốc Gió Chiều
+                description: Ốc và hải sản tươi, mở tới khuya.
+                phone: '+842838123456'
+                address:
+                  line: 88 Đường Số 7
+                  ward: Phường Bình Trưng
+                  province: Thành phố Hồ Chí Minh
+                cuisines: [SNAILS, SEAFOOD]
+                priceRange:
+                  min: {amount: 150000, currency: VND}
+                  max: {amount: 300000, currency: VND}
+                openingHours:
+                  - {dayOfWeek: MONDAY, opens: '16:00', closes: '23:30'}
+                  - {dayOfWeek: SATURDAY, opens: '16:00', closes: '02:00'}
+                areas:
+                  - {id: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e20, type: INDOOR, name: Tầng trệt}
+                  - {id: 018f2c1e-7d3a-7b8e-9f00-2a4b6c8d0e21, type: AIR_CONDITIONED, name: Lầu 1 máy lạnh}
+                amenities: [MOTORBIKE_PARKING, SPORTS_SCREEN]
+        '400':
+          $ref: 'common.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        '500':
+          $ref: 'common.yaml#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: An access token from Keycloak, passed on by the gateway.
+
+  schemas:
+    Restaurant:
+      type: object
+      required: [id, slug, name, address, cuisines, openingHours, areas, amenities]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          description: The readable part of the restaurant's web address, unique across FeastRound.
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          maxLength: 80
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 2000
+        phone:
+          type: string
+          description: In international format.
+          pattern: '^\+[1-9][0-9]{7,14}$'
+        address:
+          $ref: '#/components/schemas/Address'
+        cuisines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cuisine'
+        priceRange:
+          $ref: '#/components/schemas/PriceRange'
+        openingHours:
+          type: array
+          description: >-
+            One entry per opening period. A day can have several periods, such as lunch and
+            dinner, and a day with none is closed.
+          items:
+            $ref: '#/components/schemas/OpeningPeriod'
+        areas:
+          type: array
+          description: Where a party can ask to sit, in the order the restaurant lists them.
+          items:
+            $ref: '#/components/schemas/Area'
+        amenities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Amenity'
+
+    Address:
+      type: object
+      description: >-
+        A Vietnamese address after the 2025 reform, which removed districts: street, ward or
+        commune, province or city.
+      required: [line, ward, province]
+      properties:
+        line:
+          type: string
+          description: House number and street.
+          maxLength: 200
+        ward:
+          type: string
+          description: Ward or commune.
+          maxLength: 100
+        province:
+          type: string
+          description: Province or centrally run city.
+          maxLength: 100
+
+    Cuisine:
+      type: string
+      enum: [HOTPOT, GRILL, SEAFOOD, SNAILS, GOAT, BEEF, CHICKEN, VEGETARIAN, BEER_GARDEN, OTHER]
+
+    PriceRange:
+      type: object
+      description: What one person usually spends.
+      required: [min, max]
+      properties:
+        min:
+          $ref: 'common.yaml#/components/schemas/Money'
+        max:
+          $ref: 'common.yaml#/components/schemas/Money'
+
+    OpeningPeriod:
+      type: object
+      description: >-
+        One period in the restaurant's local time (Asia/Ho_Chi_Minh). A period that closes
+        earlier than it opens ends after midnight, on the next day.
+      required: [dayOfWeek, opens, closes]
+      properties:
+        dayOfWeek:
+          $ref: '#/components/schemas/DayOfWeek'
+        opens:
+          $ref: '#/components/schemas/TimeOfDay'
+        closes:
+          $ref: '#/components/schemas/TimeOfDay'
+
+    DayOfWeek:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+
+    TimeOfDay:
+      type: string
+      description: Hours and minutes, 24-hour clock.
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+
+    Area:
+      type: object
+      required: [id, type, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/AreaType'
+        name:
+          type: string
+          description: The restaurant's own name for it.
+          maxLength: 60
+
+    AreaType:
+      type: string
+      enum: [INDOOR, OUTDOOR, AIR_CONDITIONED, PRIVATE_ROOM]
+
+    Amenity:
+      type: string
+      description: >-
+        MOTORBIKE_PARKING and CAR_PARKING mean the restaurant looks after them;
+        OWN_DRINKS_ALLOWED means guests may bring their own drinks.
+      enum: [MOTORBIKE_PARKING, CAR_PARKING, SPORTS_SCREEN, KARAOKE, OWN_DRINKS_ALLOWED]

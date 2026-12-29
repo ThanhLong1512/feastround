@@ -93,7 +93,10 @@ UUID restaurant = TenantContext.requireRestaurant(); // 403 for a manager or a d
 
 - A claim that is not a lower-case UUID, or a restaurant without a tenant, makes the whole token invalid (401).
 - The value is a Java `ScopedValue`: it lives only while the request is handled, on that thread. Work handed to an executor does not see it; pass the ids along.
-- Row-level security in PostgreSQL will read it (`SET LOCAL app.tenant_id`, ADR-0004).
+- Row-level security in PostgreSQL reads it ([ADR-0004](../../docs/adr/0004-shared-schema-multi-tenancy-with-forced-rls.md)). In a service with a database, the starter's transaction manager runs `select set_config('app.tenant_id', ?, true)` as the first statement of every transaction: the caller's tenant, or the empty string when there is none. The value ends with the transaction, so it cannot reach the next request on the same pooled connection.
+- Services never set it themselves. A statement outside a transaction, or a transaction without a tenant, sees only rows a policy allows to everyone (such as published restaurants) and can write nothing that belongs to a tenant.
+- Work without a request (a consumer, a scheduled job) sets the tenant from a verified source with `TenantContext.callAs(new Tenancy(tenant, null), () -> ...)` and opens its transaction inside.
+- `ServiceBaselineTests` fails a service whose transactions do not start with the setting, for example after replacing the transaction manager.
 
 ## Logs: JSON, one object per line
 

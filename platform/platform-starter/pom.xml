@@ -35,6 +35,12 @@
       <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
       <optional>true</optional>
     </dependency>
+    <!-- A service with a database gets the tenant-aware transaction manager (ADR-0004). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+      <optional>true</optional>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -54,6 +60,11 @@
     <dependency>
       <groupId>${project.groupId}</groupId>
       <artifactId>platform-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

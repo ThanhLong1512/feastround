@@ -3,6 +3,8 @@ package io.github.thanhlong1512.feastround.restaurant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.thanhlong1512.feastround.platform.tenant.Tenancy;
+import io.github.thanhlong1512.feastround.platform.tenant.TenantContext;
 import io.github.thanhlong1512.feastround.platform.test.ApiContract;
 import io.github.thanhlong1512.feastround.platform.test.ServicePostgres;
 import java.util.List;
@@ -184,15 +186,12 @@ class RestaurantApiTest {
                 .hasMessageContaining("row-level security");
     }
 
-    /** Runs as the staff of a tenant would: the tenant is set for one transaction only (ADR-0004). */
+    /**
+     * Runs as the staff of a tenant would: the tenant comes from {@link TenantContext}, and the platform's transaction
+     * manager sets it for this one transaction (ADR-0004). Nothing here sets {@code app.tenant_id} by hand.
+     */
     private <T> T asTenant(UUID tenant, Supplier<T> work) {
-        return transactions.execute(status -> {
-            jdbc.sql("select set_config('app.tenant_id', :tenant, true)")
-                    .param("tenant", tenant.toString())
-                    .query()
-                    .singleValue();
-            return work.get();
-        });
+        return TenantContext.callAs(new Tenancy(tenant, null), () -> transactions.execute(status -> work.get()));
     }
 
     private int insertRestaurant(UUID id, UUID tenant, boolean published) {

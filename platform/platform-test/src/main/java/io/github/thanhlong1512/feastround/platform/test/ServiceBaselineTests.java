@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * What every service must prove before it gets any feature code: it starts against PostgreSQL set up exactly like
@@ -33,6 +35,9 @@ public abstract class ServiceBaselineTests extends OperationsBaselineTests {
 
     @Autowired
     protected JdbcClient jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     /** @param service the short name: {@code booking} for booking-service, its database and its schema. */
     protected ServiceBaselineTests(String service) {
@@ -99,6 +104,25 @@ public abstract class ServiceBaselineTests extends OperationsBaselineTests {
 
         assertThat(unprotected)
                 .as("tables with tenant_id but without enabled and forced RLS")
+                .isEmpty();
+    }
+
+    /**
+     * ADR-0004: the platform starter's transaction manager sets {@code app.tenant_id} at the start of every
+     * transaction, to the caller's tenant or, as here outside a request, to the empty string. A service that replaced
+     * the manager, or a database without the starter's one, would read {@code null} here: no tenant would ever be set,
+     * and staff would see none of their own rows.
+     */
+    @Test
+    void everyTransactionStartsWithTheTenantSetByThePlatform() {
+        String insideATransaction = new TransactionTemplate(transactionManager)
+                .execute(status -> jdbc.sql("select current_setting('app.tenant_id', true)")
+                        .query(String.class)
+                        .optional()
+                        .orElse(null));
+
+        assertThat(insideATransaction)
+                .as("app.tenant_id inside a transaction without a tenant")
                 .isEmpty();
     }
 }

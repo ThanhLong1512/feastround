@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/ThanhLong1512/feastround/compare/v0.3.0...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* **platform:** set the tenant on every database transaction ([#81](https://github.com/ThanhLong1512/feastround/issues/81)) ([9a07d74](https://github.com/ThanhLong1512/feastround/commit/9a07d7487a2b4508ae07de8b44d124b64860b1e1)), refs [#79](https://github.com/ThanhLong1512/feastround/issues/79)
+
 ## [0.3.0](https://github.com/ThanhLong1512/feastround/compare/v0.2.0...v0.3.0) (2026-12-28)
 
 

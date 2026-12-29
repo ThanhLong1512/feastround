@@ -32,6 +32,9 @@ jobs:
           persist-credentials: false
       - name: Test the CI scripts
         run: make test-ci
+      # Bots can commit CRLF files past .gitattributes; they then show as changed on every clone.
+      - name: Line endings follow .gitattributes
+        run: tools/ci/check-line-endings.sh
       - name: Detect affected modules
         id: detect
         run: |

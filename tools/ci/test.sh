@@ -111,4 +111,16 @@ seq 100 900 > code.txt
 commit
 check "size of a large change" pr-size/xl "$("$here/pr-size.sh" HEAD^ HEAD 2>/dev/null)"
 
+endings() { "$here/check-line-endings.sh" >/dev/null 2>&1 && echo pass || echo fail; }
+printf '* text=auto eol=lf\n*.cmd text eol=crlf\n' > .gitattributes
+printf 'a\r\nb\r\n' > tool.cmd
+commit
+check "line endings as asked"   pass "$(endings)"
+# A bot that commits CRLF into the repository, past the conversion .gitattributes asks for.
+blob=$(printf 'a\r\nb\r\n' | git hash-object -w --no-filters --stdin)
+git update-index --cacheinfo "100644,$blob,tool.cmd"
+git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm crlf
+check "CRLF stored in the repo" fail "$(endings)"
+check "check leaves index alone" "$(git write-tree)" "$(endings >/dev/null; git write-tree)"
+
 exit "$failed"
